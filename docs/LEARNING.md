@@ -16,6 +16,12 @@ enter subsequent research and reaction context. Exact project feedback is
 eligible without lexical overlap; unrelated projects remain isolated.
 Existing memory forgetting and purge apply.
 
+The authenticated loopback web interface offers the same learning form. Select
+“Donner un retour” on an existing research run to prefill the project, situation
+and run reference. The user supplies the method, reported outcome and lesson.
+The local API provides POST /api/learn and GET /api/lessons; both require the
+existing session token and local origin. No background collection is performed.
+
 The research pipeline rechecks a revised answer before governance. Unresolved
 flaws in the second critique force REVISE, even if governance says ACCEPT.
 Reports expose exploration alternatives and open questions.

@@ -116,6 +116,30 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(resumed["state"], "cancelled")
         self.assertEqual(self.request("/api/unknown")[0], 404)
 
+    def test_explicit_feedback_http_roundtrip_and_future_model_context(self):
+        data = {"scope": "project:demo", "situation": "Synthetic calibration",
+                "method": "Method A", "outcome": "failed",
+                "lesson": "Measure the baseline first", "source": "fixture:feedback"}
+        self.assertEqual(self.request("/api/learn", data, authorized=False)[0], 401)
+        self.assertEqual(self.request("/api/lessons", authorized=False)[0], 401)
+        self.assertEqual(self.request("/api/learn", dict(data, outcome="invalid"))[0], 400)
+        self.assertEqual(self.request("/api/learn", dict(data, unexpected=True))[0], 400)
+        status, raw = self.request("/api/learn", data)
+        self.assertEqual(status, 200)
+        ident = json.loads(raw)["id"]
+        self.assertEqual(json.loads(self.request("/api/learn", data)[1])["id"], ident)
+        same = json.loads(self.request("/api/lessons?scope=project%3Ademo&q=unrelated")[1])
+        self.assertEqual([x["id"] for x in same], [ident])
+        other = json.loads(self.request("/api/lessons?scope=project%3Aother&q=calibration")[1])
+        self.assertEqual(other, [])
+        status, raw = self.request("/api/run", {"task": "New task", "scope": "project:demo"})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(raw)["state"], "completed")
+        for call in ModelHandler.calls:
+            context = json.loads(call["messages"][1]["content"])
+            self.assertIn(ident, [x["id"] for x in context["memories"]])
+        self.assertEqual(json.loads(self.request("/api/profile?scope=project%3Ademo")[1])["preferences"], [])
+
     def test_invalid_run_body_is_clear_error(self):
         for body in ({"task": ""}, {"task": "x", "offline": "false"}, {"task": "x", "max_calls": 100}):
             self.assertEqual(self.request("/api/run", body)[0], 400)

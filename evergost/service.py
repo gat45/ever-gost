@@ -72,6 +72,9 @@ def make_server(db_path, port=0, llm=None, token=None):
                     elif parts.path == "/api/runs":
                         runner = Runner(store)
                         value = runner.report(params["id"][0]) if "id" in params else runner.list()
+                    elif parts.path == "/api/lessons":
+                        from .learning import relevant_feedback
+                        value = relevant_feedback(store, params.get("q", [""])[0], scope)
                     elif parts.path == "/api/recall":
                         value = store.recall(params.get("q", [""])[0], scope)
                     else:
@@ -99,6 +102,12 @@ def make_server(db_path, port=0, llm=None, token=None):
                             raise ValueError("Unknown observation")
                         value = store.review_observation(data["id"], data["accepted"],
                             scope=data.get("scope", found["scope"]), reason=data.get("reason", ""))
+                    elif self.path == "/api/learn":
+                        from .learning import record_feedback
+                        fields = ("scope", "situation", "method", "outcome", "lesson", "source")
+                        if set(data) != set(fields):
+                            raise ValueError("Explicit user feedback requires all six fields")
+                        value = record_feedback(store, **data)
                     elif self.path == "/api/cancel":
                         value = Runner(store).cancel(data.get("id", ""))
                     elif self.path in ("/api/run", "/api/resume"):

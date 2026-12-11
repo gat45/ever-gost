@@ -47,6 +47,14 @@ Les anciens scripts et leurs tables sont conservés. Pour importer leurs donnée
 python -m evergost --db /chemin/ancienne.sqlite migrate-legacy
 ```
 
+## Apprendre des retours d’expérience
+
+Les corrections explicites peuvent désormais enregistrer une situation, une méthode,
+un résultat et une leçon sourcée. Elles sont réutilisées dans le contexte des
+recherches ultérieures, sans modifier les poids du modèle ni devenir des règles
+universelles. Le formulaire de retour est également accessible depuis les recherches
+locales enregistrées. Voir [le guide d’apprentissage](docs/LEARNING.md).
+
 ## Vérifier et corriger le profil
 
 ```bash
