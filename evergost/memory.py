@@ -9,6 +9,7 @@ import sqlite3
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 from .goals import (GOAL_STATUS, bounded_text, canonical, is_project_scope,
                     normalize_brief, require_project_scope, validate_goal_record)
@@ -26,6 +27,12 @@ def _text(value, name, empty=False):
 
 def _digest(value):
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
+def _message_source(source, conversation_id, message_id):
+    separator = '' if source.endswith('#') else '&' if '#' in source else '#'
+    return (f'{source}{separator}conversation={quote(conversation_id, safe="")}'
+            f'&message={quote(message_id, safe="")}')
 
 
 def _tokens(text):
@@ -189,34 +196,57 @@ class Store:
             existing = {r['id']: dict(r) for r in self.db.execute(
                 'SELECT * FROM eg_messages WHERE conversation_id=?', (ident,))}
             previous = self.db.execute('SELECT * FROM eg_conversations WHERE id=?', (ident,)).fetchone()
+            source_changed = previous is not None and previous['source'] != source
+            title_changed = previous is not None and previous['title'] != title
             if previous is None:
                 self.db.execute('INSERT INTO eg_conversations VALUES(?,?,?,?)', (ident, title, source, _now()))
+            elif source_changed or title_changed:
+                self.db.execute('UPDATE eg_conversations SET title=?,source=? WHERE id=?', (title, source, ident))
             # A changed active ChatGPT branch replaces only its removed/edited messages.
             removed = set(existing) - seen
             changed = {p[1] for p in prepared if p[1] in existing and
                        (existing[p[1]]['role'], existing[p[1]]['content']) != (p[3], p[4])}
+            timeline_changed = {p[1] for p in prepared if p[1] in existing and
+                                (existing[p[1]]['position'], existing[p[1]]['created_at']) != (p[2], p[5])}
             for mid in removed | changed:
                 self.db.execute('DELETE FROM eg_observations WHERE conversation_id=? AND message_id=?', (ident, mid))
                 self.db.execute('DELETE FROM eg_memories WHERE conversation_id=? AND message_id=?', (ident, mid))
                 self.db.execute('DELETE FROM eg_messages WHERE conversation_id=? AND id=?', (ident, mid))
-            if removed or changed:
+            invalidated = bool(removed or changed or timeline_changed or source_changed)
+            if invalidated:
                 # A correction can quote or depend on an earlier assistant turn.
-                # Its interpretation is stale even when its own message is unchanged.
+                # Its interpretation also depends on ordering and source provenance.
                 self.db.execute('DELETE FROM eg_observations WHERE conversation_id=?', (ident,))
-                self._forget_runs()
             added = skipped = 0
             for p in prepared:
                 if p[1] in existing and p[1] not in changed:
                     skipped += 1
-                    self.db.execute('UPDATE eg_messages SET position=? WHERE conversation_id=? AND id=?', (p[2], ident, p[1]))
+                    if p[1] in timeline_changed:
+                        self.db.execute('UPDATE eg_messages SET position=?,created_at=? WHERE conversation_id=? AND id=?',
+                                        (p[2], p[5], ident, p[1]))
                 else:
                     self.db.execute('INSERT INTO eg_messages VALUES(?,?,?,?,?,?)', p)
                     added += 1
                     # Assistant output is retained as context, not promoted as a user fact.
                     if p[3] == 'user':
-                        self._add_memory(p[4], f'{source}#message={p[1]}', 'episodic',
+                        self._add_memory(p[4], _message_source(source, ident, p[1]), 'episodic',
                                          'global', 'user_statement', ident, p[1])
-            if added or removed or changed or previous is None:
+            # Upgrade old ambiguous citations only during this explicit import.
+            # Keep memory IDs and ingestion times; reopening a database does no migration.
+            citation_updates = 0
+            linked = self.db.execute("""SELECT * FROM eg_memories WHERE conversation_id=?
+                AND kind='episodic' AND status='user_statement' AND message_id IS NOT NULL""", (ident,)).fetchall()
+            for row in linked:
+                citation = _message_source(source, ident, row['message_id'])
+                if row['source'] != citation:
+                    fingerprint = _digest([row['content'], citation, row['kind'], row['scope'], row['status'],
+                                           row['conversation_id'], row['message_id']])
+                    self.db.execute('UPDATE eg_memories SET source=?,fingerprint=? WHERE id=?',
+                                    (citation, fingerprint, row['id']))
+                    citation_updates += 1
+            if invalidated or citation_updates:
+                self._forget_runs()
+            if added or invalidated or citation_updates or title_changed or previous is None:
                 self._changed('import_conversation', added)
             return {'conversation_id': ident, 'added_messages': added,
                     'skipped_messages': skipped, 'removed_messages': len(removed | changed)}
@@ -244,8 +274,13 @@ class Store:
 
     def forget_memory(self, ident):
         with self.db:
+            row = self.db.execute('SELECT * FROM eg_memories WHERE id=?', (ident,)).fetchone()
             found = self.db.execute('DELETE FROM eg_memories WHERE id=?', (ident,)).rowcount > 0
             if found:
+                if (row['kind'] == 'episodic' and row['status'] == 'user_statement'
+                        and row['conversation_id'] is not None and row['message_id'] is not None):
+                    self.db.execute('DELETE FROM eg_observations WHERE conversation_id=? AND message_id=?',
+                                    (row['conversation_id'], row['message_id']))
                 self._forget_runs()
                 self._changed('forget_memory')
             return found
@@ -319,7 +354,8 @@ class Store:
 
     def active_preferences(self, scope='global'):
         _text(scope, 'scope')
-        rows = self.db.execute('''SELECT o.rule,o.polarity,o.source,o.reason,o.id AS observation_id,
+        # A rule name alone loses the reviewed answer, especially for interview axes.
+        rows = self.db.execute('''SELECT o.rule,o.polarity,o.source,o.reason,o.context,o.correction,o.id AS observation_id,
             r.scope,r.id AS review_id,r.created_at FROM eg_reviews r JOIN eg_observations o ON o.id=r.observation_id
             WHERE o.status='accepted' AND r.accepted=1 AND r.scope IN (?,?)
               AND r.id=(SELECT MAX(id) FROM eg_reviews WHERE observation_id=o.id)

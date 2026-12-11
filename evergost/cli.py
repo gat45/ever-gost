@@ -49,14 +49,22 @@ def _write_private(path, value):
 
 
 def _model_options(parser):
+    parser.allow_abbrev = False
     parser.add_argument("--base-url", default=os.environ.get("EVERGOST_BASE_URL", "http://127.0.0.1:8080/v1"))
     parser.add_argument("--model", default=os.environ.get("EVERGOST_MODEL", "local"))
     parser.add_argument("--timeout", type=float, default=30)
     parser.add_argument("--max-tokens", type=int, default=2048)
+    parser.add_argument("--allow-private-network", action="store_true",
+                        help="Explicitly allow the selected RFC1918 IPv4 model endpoint")
+    parser.add_argument("--api-key-env", default="EVERGOST_API_KEY" if "EVERGOST_API_KEY" in os.environ else None,
+                        help="Name of the environment variable holding the API key; never the key itself")
+    parser.add_argument("--allow-remote-host", help="Explicit exact DNS host for a remote HTTPS model endpoint")
 
 
 def _model(args):
-    return LocalLLM(base_url=args.base_url, model=args.model, timeout=args.timeout, max_tokens=args.max_tokens)
+    return LocalLLM(base_url=args.base_url, model=args.model, timeout=args.timeout, max_tokens=args.max_tokens,
+                    allow_private_network=args.allow_private_network, api_key_env=args.api_key_env,
+                    allow_remote_host=args.allow_remote_host)
 
 
 def parser():
@@ -74,6 +82,12 @@ def parser():
     a.add_argument("path")
     a = sub.add_parser("import-memellm", help="Import a memellm schema-1 snapshot")
     a.add_argument("file")
+    a = sub.add_parser("import-bundle", help="Import scoped evidence without accepting preferences")
+    a.add_argument("file")
+    a = sub.add_parser("model-check", help="Identify the selected local model without reading personal memory")
+    _model_options(a)
+    a.set_defaults(model=os.environ.get("EVERGOST_MODEL"))
+    a.add_argument("--completion", action="store_true", help="Also send a fixed harmless test prompt")
     a = sub.add_parser("observations", help="Inspect proposed, accepted or rejected corrections")
     a.add_argument("--status", choices=("proposed", "accepted", "rejected"))
     a = sub.add_parser("observe", help="Record one explicit preference proposal")
@@ -189,6 +203,8 @@ def main(argv=None):
     try:
         if args.command == "react":
             result = _reaction_command(args)
+        elif args.command == "model-check":
+            result = _model(args).check(completion=args.completion)
         elif args.command == "mcp":
             from .mcp import serve_stdio
             serve_stdio(args.db, llm=_model(args))
@@ -230,6 +246,9 @@ def main(argv=None):
                 elif args.command == "import-memellm":
                     from .importers import import_memellm_snapshot
                     result = import_memellm_snapshot(store, args.file)
+                elif args.command == "import-bundle":
+                    from .bundles import import_bundle
+                    result = import_bundle(store, args.file)
                 elif args.command == "observations":
                     result = store.observations(args.status)
                 elif args.command == "observe":

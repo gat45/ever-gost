@@ -70,4 +70,55 @@ Un client en sous-processus a également utilisé le vrai canal MCP stdio pour p
 
 Le premier pilote a révélé un défaut : une information matérielle d'un autre projet, fournie sans portée, a contaminé la réponse personnalisée. La sortie initiale est conservée. Le champ facultatif `context.scope` filtre désormais les contextes selon le projet demandé ; un test de régression vérifie cette exclusion. Un nouvel appel du modèle après correction constitue un **retest de développement**, pas un échantillon indépendant pour calculer un progrès de fidélité.
 
-La vraie réaction à ce rapport n'a pas encore été fournie. Le cas reste en attente, sans accord exact ni score sémantique. Les résultats personnels et leurs sources restent hors du dépôt public. L'existence du canal MCP local ne prouve pas qu'un connecteur distant soit installé dans ChatGPT.
+À ce checkpoint 0.3, la vraie réaction n'avait pas encore été fournie. La
+relecture des archives ultérieures a retrouvé cette réponse et son diagnostic
+manuel : les prédictions manquaient les intentions principales. Ce cas connu ne
+peut plus servir de test aveugle. Les résultats personnels et leurs sources
+restent hors du dépôt public. L'existence du canal MCP local ne prouve pas qu'un
+connecteur distant soit installé dans ChatGPT.
+
+## Ajout 0.3.3 — fusion et connexion locale, 11 décembre 2026
+
+Base relue avant modification : `016d95810e6119cae39c1858a2e8cafe18dff477`,
+version 0.3.2. Les **208 tests** de cette base ont réussi avant les modifications.
+
+Commande finale exécutée sur Linux/Python 3.12 :
+
+```bash
+python -m unittest discover
+```
+
+Résultat final après ajout de l'hôte HTTPS explicite : **285 tests, zéro échec**,
+en 7,983 secondes. `git diff --check` ne
+signale aucune erreur. La wheel `ever_gost-0.3.3-py3-none-any.whl` a été construite
+avec `pip wheel --no-build-isolation --no-deps`. La CI du commit livré reste la
+référence distincte pour Ubuntu/Windows et Python 3.10/3.12.
+
+Le choix d'un hôte HTTPS distant est limité à un nom DNS explicitement autorisé.
+Les tests vérifient l'égalité d'hôte et le maintien de la vérification TLS,
+sans contacter un serveur distant réel.
+
+Les nouveaux contrôles portent sur l'import par projet, les conflits sans
+remplacement automatique, la provenance, l'origine des synthèses, l'oubli,
+l'invalidation après réordre ou changement de source, les citations distinctes,
+et le transfert du texte réel des préférences acceptées dans la recherche.
+Les tests HTTP vérifient l'authentification, les diagnostics sans clé, les
+adresses autorisées, les budgets, la découverte et la sélection du modèle.
+
+Le catalogue Atomic peut déclarer des modèles distants et des embeddings.
+La sélection automatique écarte les modèles déclarés `remote` ou
+`atomic-embedding`. Les métadonnées sont étiquetées `server_declared` : elles ne
+prouvent pas le lieu réel d'exécution. Les fixtures de transport et de catalogue
+sont synthétiques ; aucun secret personnel n'est utilisé dans la suite.
+
+Une intégration privée a exécuté un import, un réimport sans doublon, des
+contrôles de rappel/provenance, une réouverture de la base, et un vrai échange
+MCP stdio pour le rappel, l'audit et la préparation d'une réaction avec objectif.
+Le paquet de données et les comptes rendus restent dans le dépôt privé autorisé.
+Cette intégration ne comporte aucun appel au modèle personnel : l'accès réseau
+au serveur demandé n'était pas disponible depuis l'environnement de travail.
+
+Voir [READINESS.md](READINESS.md) pour les lacunes restantes : génération réelle,
+conformité JSON sur le backend choisi, limites de contexte, séparation temporelle
+et fidélité indépendante. Aucun de ces points n'est déclaré validé par les
+tests unitaires.
