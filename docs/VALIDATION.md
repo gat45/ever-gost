@@ -29,6 +29,10 @@ Résultat local : **127 tests, zéro échec**, Python 3.12.16, Linux. Les tests 
 
 La revue indépendante a trouvé puis fait corriger une annulation écrasée après une récupération de source, une portée temporaire promue à globale, des observations conservées après modification de contexte, et une erreur d'authentification sur un en-tête malformé. Ces chemins possèdent des tests de régression.
 
+La première matrice CI a aussi détecté une différence de diagnostic entre Python 3.10 et 3.12 pour une date compacte invalide. La validation du format `YYYY-MM-DD` a été rendue explicite avant l'appel à la bibliothèque standard. Run initial conservé : https://github.com/gat45/ever-gost/actions/runs/48822655632.
+
+Sous Windows, le test de purge conservait une connexion SQLite de préparation ouverte. Le test ferme désormais explicitement cette connexion ; le gestionnaire de transaction SQLite ne ferme pas la connexion à lui seul. Le contrôle de permissions POSIX est ignoré sur Windows par conception.
+
 ## Parcours de bout en bout
 
 `tests/test_service.py` lance deux vrais serveurs HTTP loopback : l'API Ever-Gost et un modèle simulé. Le test confirme une proposition, vérifie le profil transmis au modèle, exécute cinq étapes et relit le résultat sauvegardé. Cela prouve le raccordement des composants, **pas** la qualité des sorties d'un LLM.

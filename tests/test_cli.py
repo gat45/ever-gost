@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 
@@ -109,7 +110,7 @@ class CLITests(unittest.TestCase):
     def test_purge_removes_records_and_derived_runs(self):
         self.call('import', str(self.conversation_file()))
         self.call('run', 'Synthetic study', '--offline')
-        with sqlite3.connect(self.db) as connection:
+        with closing(sqlite3.connect(self.db)) as connection, connection:
             connection.execute('CREATE TABLE memory(content TEXT)')
             connection.execute("INSERT INTO memory VALUES('Legacy synthetic text')")
         result = self.call('purge')
@@ -117,7 +118,7 @@ class CLITests(unittest.TestCase):
         self.assertTrue(all(value == 0 for value in self.call('init')['counts'].values()))
         self.assertEqual(self.call('profile')['preferences'], [])
         self.assertEqual(self.call('runs'), [])
-        with sqlite3.connect(self.db) as connection:
+        with closing(sqlite3.connect(self.db)) as connection, connection:
             self.assertEqual(connection.execute('SELECT COUNT(*) FROM memory').fetchone()[0], 0)
 
     def test_review_keeps_scoped_preference_local(self):

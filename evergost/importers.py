@@ -198,8 +198,12 @@ def import_memellm_snapshot(store, path):
             _text(supersedes, 'supersedes')
         if ident in facts or status not in statuses:
             raise ValueError('duplicate fact or unsupported status')
-        if date.fromisoformat(observed).isoformat() != observed:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", observed):
             raise ValueError('observed must use YYYY-MM-DD format')
+        try:
+            date.fromisoformat(observed)
+        except ValueError as exc:
+            raise ValueError('observed must be a valid YYYY-MM-DD date') from exc
         expected = hashlib.sha256(json.dumps(tuple(row[1:]), ensure_ascii=False).encode()).hexdigest()
         if ident != expected:
             raise ValueError('fact digest does not match contents')
