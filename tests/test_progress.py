@@ -37,6 +37,8 @@ class ProgressTests(unittest.TestCase):
         report = progress_report(self.store, "project:demo")
         self.assertEqual(report["human_quality"]["rated_runs"], 1)
         self.assertEqual(report["human_quality"]["mean_scores"]["novelty"], 4)
+        self.score(ident, 3)
+        self.assertEqual(progress_report(self.store, "project:demo")["human_quality"]["mean_scores"]["novelty"], 3)
         self.assertEqual(progress_report(self.store, "project:other")["human_quality"]["rated_runs"], 0)
 
     def test_descriptive_comparison_only_with_two_complete_windows(self):

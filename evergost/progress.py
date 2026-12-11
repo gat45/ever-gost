@@ -17,7 +17,7 @@ def _schema(store):
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             run_id TEXT NOT NULL REFERENCES eg_runs(id) ON DELETE CASCADE,
             cohort TEXT NOT NULL, scores TEXT NOT NULL, source TEXT NOT NULL,
-            created_at TEXT NOT NULL, UNIQUE(run_id,cohort,scores,source))""")
+            created_at TEXT NOT NULL)""")
 
 
 def _scores(value):
@@ -43,13 +43,18 @@ def review_run(store, run_id, scores, cohort, source):
         if not results.get("revision", results.get("engine", {})).get("answer"):
             raise ValueError("The finished run contains no answer to rate")
         now = datetime.now(timezone.utc).isoformat()
-        store.db.execute("""INSERT OR IGNORE INTO eg_run_reviews
-            (run_id,cohort,scores,source,created_at) VALUES(?,?,?,?,?)""",
-            (run_id, cohort, scores, source, now))
-        review = store.db.execute("""SELECT id FROM eg_run_reviews
-            WHERE run_id=? AND cohort=? AND scores=? AND source=?""",
-            (run_id, cohort, scores, source)).fetchone()
-    return {"review_id": review["id"], "run_id": run_id, "status": "user_rating",
+        # Acquire the write lock before reading the last rating. Repeating the
+        # current rating is idempotent; returning to an older rating is a new event.
+        store.db.execute("UPDATE eg_runs SET updated_at=updated_at WHERE id=?", (run_id,))
+        latest = store.db.execute("""SELECT id,cohort,scores,source FROM eg_run_reviews
+            WHERE run_id=? ORDER BY id DESC LIMIT 1""", (run_id,)).fetchone()
+        if latest and (latest["cohort"],latest["scores"],latest["source"]) == (cohort,scores,source):
+            ident = latest["id"]
+        else:
+            ident = store.db.execute("""INSERT INTO eg_run_reviews
+                (run_id,cohort,scores,source,created_at) VALUES(?,?,?,?,?)""",
+                (run_id, cohort, scores, source, now)).lastrowid
+    return {"review_id": ident, "run_id": run_id, "status": "user_rating",
             "cohort": cohort, "scores": json.loads(scores)}
 
 
@@ -60,8 +65,11 @@ def run_metrics(data):
     retrieved = {r["url"] for r in data.get("sources", [])}
     citations = set(engine.get("citations", []))
     recheck = results.get("recheck")
-    models = sorted({item["model"] for item in data.get("profile_versions", [])
+    stages = data.get("profile_versions", [])
+    models = sorted({item["model"] for item in stages
                      if isinstance(item.get("model"), str) and item["model"]})
+    identity_complete = bool(stages) and all(isinstance(item.get("model"), str) and item["model"]
+                                              for item in stages)
     versions = sorted({item["version"] for item in data.get("profile_versions", [])
                        if type(item.get("version")) is int})
     return {"model_calls": data.get("calls_used", 0), "retrieved_sources": len(retrieved),
@@ -73,7 +81,7 @@ def run_metrics(data):
             "recheck_completed": recheck is not None,
             "unresolved_recheck": recheck.get("needs_revision") if recheck is not None else None,
             "verdict": results.get("governance", {}).get("verdict"),
-            "models": models, "profile_versions": versions,
+            "models": models, "model_identity_complete": identity_complete, "profile_versions": versions,
             "quality_status": "not_measured_by_process_metrics"}
 
 
@@ -107,7 +115,8 @@ def progress_report(store, scope="global", cohort=None, window=5):
         ratings.append({"run_id": row["run_id"], "cohort": row["cohort"],
                         "scores": json.loads(row["scores"]), "source": row["source"],
                         "rated_at": row["created_at"],
-                        "models": by_id[row["run_id"]]["models"]})
+                        "models": by_id[row["run_id"]]["models"],
+                        "model_identity_complete": by_id[row["run_id"]]["model_identity_complete"]})
     delta = None
     comparison_status = "insufficient_comparable_user_ratings"
     latest, previous = ratings[:window], ratings[window:2*window]
@@ -115,7 +124,8 @@ def progress_report(store, scope="global", cohort=None, window=5):
         pair = latest + previous
         cohorts = {r["cohort"] for r in pair}
         models = {tuple(r["models"]) for r in pair}
-        if len(cohorts) == len(models) == 1 and len(next(iter(models))) == 1:
+        if (len(cohorts) == len(models) == 1 and len(next(iter(models))) == 1
+                and all(r["model_identity_complete"] for r in pair)):
             a, b = _means(latest), _means(previous)
             delta = {k: round(a[k]-b[k], 4) for k in DIMENSIONS}
             comparison_status = "descriptive_same_cohort_and_model"

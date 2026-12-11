@@ -13,7 +13,7 @@ can receive a higher rating than a literal imitation.
 
 The local web interface supports both actions. Ratings are explicitly reported
 by the user and retain the original run ID, source, timestamp and cohort.
-Repeated identical records deduplicate. A changed assessment is retained and
+Repeating the current rating deduplicates. A changed assessment is retained and
 the most recent assessment per run is used. Missing ratings do not count as
 success. Deleting a research run also deletes its ratings by foreign key.
 Memory forgetting conservatively deletes derived runs, including their ratings.
