@@ -4,6 +4,7 @@ import json
 import uuid
 from datetime import datetime, timezone
 
+from .goals import GOAL_GUIDANCE
 from .llm import ModelError
 from .sources import SourceClient, SourceError, validate_url
 
@@ -100,7 +101,8 @@ class Runner:
         run = {"id": uuid.uuid4().hex, "task": task.strip(), "scope": scope,
                "state": "planned", "data": {"urls": urls, "sources": [], "source_errors": [],
                 "results": {}, "calls_used": 0, "max_calls": max_calls, "completed_stages": [],
-                "profile_versions": [], "retrieval_complete": False, "last_error": None}}
+                "profile_versions": [], "retrieval_complete": False, "last_error": None,
+                "project_brief": self.store.get_project_brief(scope)}}
         with self.store.db:
             self.store.db.execute("INSERT INTO eg_runs VALUES (?,?,?,?,?,?,?)", (
                 run["id"], run["task"], scope, run["state"], json.dumps(run["data"]), _now(), _now()))
@@ -112,6 +114,7 @@ class Runner:
         run = self.get(run_id)
         return {"run_id": run_id, "state": run["state"], "task": run["task"],
                 "scope": run["scope"], "stages": list(STAGES), "source_urls": run["data"]["urls"],
+                "project_brief": run["data"].get("project_brief"),
                 "preferences": self.store.active_preferences(run["scope"]),
                 "memories": self.store.recall(run["task"], scope=run["scope"]),
                 "calls_used": run["data"]["calls_used"], "max_calls": run["data"]["max_calls"],
@@ -132,6 +135,17 @@ class Runner:
                 return stage
         return None
 
+    def _goal_changed(self, run):
+        """Do not mix decisions made under different versions of the project goal."""
+        if self.store.get_project_brief(run["scope"]) == run["data"].get("project_brief"):
+            return False
+        run["state"] = "needs_review"
+        reason = "The active project objective changed; start a new run under the new brief."
+        run["data"]["last_error"] = reason
+        run["data"]["results"]["governance"] = {"verdict": "REVISE", "reasons": [reason]}
+        self._save(run)
+        return True
+
     def resume(self, run_id, extra_calls=0):
         run = self.get(run_id)
         if run["state"] in ("cancelled", "completed", "needs_review"):
@@ -142,6 +156,8 @@ class Runner:
         if data["max_calls"] + extra_calls > 16:
             raise ValueError("Total run budget cannot exceed 16 calls")
         data["max_calls"] += extra_calls
+        if self._goal_changed(run):
+            return self.report(run_id)
         if self.llm is None:
             run["state"] = "waiting_model"
             data["last_error"] = "Configure a local model to continue this run."
@@ -165,13 +181,20 @@ class Runner:
                 run["state"] = "budget_exhausted"
                 self._save(run)
                 return self.report(run_id)
+            if self._goal_changed(run):
+                return self.report(run_id)
             profile = self.store.profile(run["scope"])
             context = {"task": run["task"], "scope": run["scope"],
                        "confirmed_preferences": profile["preferences"],
                        "memories": self.store.recall(run["task"], scope=run["scope"]),
                        "sources": data["sources"], "source_errors": data["source_errors"],
                        "previous_stages": data["results"]}
-            messages = [{"role": "system", "content": SYSTEM + "\n" + INSTRUCTIONS[stage]},
+            goal = data.get("project_brief")
+            system = SYSTEM
+            if goal is not None:
+                context["project_brief"] = goal
+                system += "\n" + GOAL_GUIDANCE
+            messages = [{"role": "system", "content": system + "\n" + INSTRUCTIONS[stage]},
                         {"role": "user", "content": json.dumps(context, ensure_ascii=False)}]
             data["calls_used"] += 1
             run["state"] = "running"
@@ -186,10 +209,14 @@ class Runner:
                 return self.report(run_id)
             if self.get(run_id)["state"] == "cancelled":
                 return self.report(run_id)
+            if self._goal_changed(run):
+                return self.report(run_id)
             data["results"][stage] = result
             data["completed_stages"].append(stage)
             data["profile_versions"].append({"stage": stage, "version": profile["version"]})
             self._save(run)
+        if self._goal_changed(run):
+            return self.report(run_id)
         if data["source_errors"]:
             data["results"]["governance"] = {"verdict": "REVISE",
                 "reasons": ["One or more requested sources could not be retrieved."]}
@@ -202,6 +229,7 @@ class Runner:
         data = run["data"]
         engine = data["results"].get("revision", data["results"].get("engine", {}))
         return {"run_id": run_id, "state": run["state"], "task": run["task"], "scope": run["scope"],
+                "project_brief": data.get("project_brief"),
                 "answer": engine.get("answer"), "citations": engine.get("citations", []),
                 "uncertainties": engine.get("uncertainties", []),
                 "issues": data["results"].get("critic", {}).get("issues", []),

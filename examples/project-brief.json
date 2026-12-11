@@ -1,0 +1,22 @@
+{
+  "objective": "Understand and reduce the latency of a local document search application.",
+  "subgoals": [
+    "Measure the dominant source of latency",
+    "Evaluate memory cost against search quality"
+  ],
+  "resources": [
+    "Existing local benchmark dataset",
+    "Development machine"
+  ],
+  "constraints": [
+    "No external uploads",
+    "Distinguish measurements from predictions"
+  ],
+  "unknowns": [
+    "Whether parsing or ranking dominates total latency"
+  ],
+  "success_criteria": [
+    "Reproducible target-device measurements",
+    "Compare latency, memory and retrieval quality"
+  ]
+}

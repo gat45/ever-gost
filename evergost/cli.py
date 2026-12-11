@@ -87,6 +87,14 @@ def parser():
     a.add_argument("--scope"); a.add_argument("--reason", default="")
     a = sub.add_parser("profile", help="Show explicitly confirmed preferences")
     a.add_argument("--scope", default="global")
+    a = sub.add_parser("goal", help="Manage explicitly confirmed project objectives locally")
+    goals = a.add_subparsers(dest="goal_command", required=True)
+    for action in ("set", "show", "clear"):
+        g = goals.add_parser(action)
+        g.add_argument("--scope", required=True)
+        if action == "set":
+            g.add_argument("file", help="JSON project brief confirmed by the user")
+            g.add_argument("--source", required=True)
     a = sub.add_parser("remember", help="Add a memory with its source")
     a.add_argument("text"); a.add_argument("--source", required=True)
     a.add_argument("--scope", default="global"); a.add_argument("--kind", default="episodic")
@@ -229,6 +237,15 @@ def main(argv=None):
                     result = store.review_observation(args.id, args.accept, scope=args.scope or found["scope"], reason=args.reason)
                 elif args.command == "profile":
                     result = store.profile(args.scope)
+                elif args.command == "goal":
+                    from .goals import require_project_scope
+                    require_project_scope(args.scope)
+                    if args.goal_command == "set":
+                        result = store.set_project_brief(args.scope, _json_file(args.file), args.source)
+                    elif args.goal_command == "show":
+                        result = {"scope": args.scope, "goal": store.get_project_brief(args.scope)}
+                    else:
+                        result = {"deleted": store.clear_project_brief(args.scope)}
                 elif args.command == "remember":
                     result = {"id": store.add_memory(args.text, args.source, args.kind, args.scope, args.status)}
                 elif args.command == "recall":

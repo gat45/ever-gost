@@ -10,6 +10,9 @@ import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .goals import (GOAL_STATUS, bounded_text, canonical, is_project_scope,
+                    normalize_brief, require_project_scope, validate_goal_record)
+
 
 def _now():
     return datetime.now(timezone.utc).isoformat()
@@ -66,6 +69,9 @@ class Store:
                 status TEXT NOT NULL, fingerprint TEXT NOT NULL UNIQUE,
                 conversation_id TEXT REFERENCES eg_conversations(id) ON DELETE CASCADE,
                 message_id TEXT, created_at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS eg_project_briefs(
+                scope TEXT PRIMARY KEY, content TEXT NOT NULL, source TEXT NOT NULL,
+                revision INTEGER NOT NULL, updated_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS eg_observations(
                 id INTEGER PRIMARY KEY AUTOINCREMENT, rule TEXT NOT NULL, context TEXT NOT NULL,
                 correction TEXT NOT NULL, source TEXT NOT NULL, scope TEXT NOT NULL,
@@ -114,6 +120,43 @@ class Store:
             if self.db.total_changes != before:
                 self._changed('add_memory')
             return ident
+
+    def set_project_brief(self, scope, brief, source):
+        """Explicit local confirmation; never called by extraction or an agent."""
+        require_project_scope(scope)
+        content = canonical(normalize_brief(brief))
+        source = bounded_text(source, "source", 512)
+        with self.db:
+            # First write acquires SQLite's write lock; revision uses the same transaction.
+            self._changed('set_project_brief')
+            revision = self.db.execute("SELECT value FROM eg_meta WHERE key='version'").fetchone()[0]
+            self.db.execute("""INSERT INTO eg_project_briefs VALUES(?,?,?,?,?)
+                ON CONFLICT(scope) DO UPDATE SET content=excluded.content,
+                source=excluded.source, revision=excluded.revision, updated_at=excluded.updated_at""",
+                (scope, content, source, revision, _now()))
+            result = self.get_project_brief(scope)
+        return result
+
+    def get_project_brief(self, scope):
+        """Exact project lookup, independent of token matching; never global."""
+        if not is_project_scope(scope):
+            return None
+        row = self.db.execute("SELECT * FROM eg_project_briefs WHERE scope=?", (scope,)).fetchone()
+        if row is None:
+            return None
+        record = {"scope": scope, "brief": json.loads(row["content"]), "source": row["source"],
+                  "revision": row["revision"], "updated_at": row["updated_at"], "status": GOAL_STATUS}
+        return validate_goal_record(record, scope)
+
+    def clear_project_brief(self, scope):
+        """Remove the active objective and conservatively invalidate derived runs."""
+        require_project_scope(scope)
+        with self.db:
+            removed = self.db.execute("DELETE FROM eg_project_briefs WHERE scope=?", (scope,)).rowcount
+            if removed:
+                self._forget_runs()
+                self._changed('clear_project_brief')
+        return bool(removed)
 
     def import_conversation(self, conversation):
         if not isinstance(conversation, dict):

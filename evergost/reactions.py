@@ -11,6 +11,8 @@ import hashlib
 import json
 import re
 
+from .goals import GOAL_GUIDANCE, GOAL_STATUS, validate_goal_record
+
 SCHEMA_VERSION = 1
 MAX_SITUATION_BYTES = 64_000
 MAX_CONTEXT_ITEMS = 16
@@ -119,9 +121,12 @@ def _build_request(binding):
     schema = _response_schema(request_id, [e["id"] for e in evidence],
                               must_abstain=binding["personalized"] and len(evidence) == 1)
     payload = dict(binding, request_id=request_id, response_schema=schema)
+    system = _SYSTEM
+    if any(row["kind"] == "project_goal" for row in evidence):
+        system += "\n" + GOAL_GUIDANCE + "\nCite the project_goal evidence ID in every non-abstained prediction. Predict the likely goal-directed reply, not merely a generic checklist. Explain goal alignment in next_actions and distinguish new observations in explorations."
     result = dict(binding, request_id=request_id, situation_sha256=evidence[0]["sha256"],
                   response_schema=schema, fidelity_status="not_measured",
-                  messages=[{"role": "system", "content": _SYSTEM},
+                  messages=[{"role": "system", "content": system},
                             {"role": "user", "content": _encoded(payload).decode("utf-8")}])
     if len(_encoded(result)) > MAX_REQUEST_BYTES:
         raise ReactionError("Prepared reaction request exceeds the byte budget")
@@ -148,6 +153,10 @@ def prepare_reaction(store, situation: str, scope="global", personalized=True, c
         if store is not None:
             profile = store.profile(scope)
             version = profile["version"]
+            goal = store.get_project_brief(scope)
+            if goal is not None:
+                evidence.append(_record("project_goal:active", "project_goal",
+                                        _encoded(goal).decode("utf-8"), goal["source"], GOAL_STATUS))
             accepted = {o["id"]: o for o in store.observations("accepted")}
             # A bounded, stable subset is explicit; no proposal is promoted here.
             preferences = profile["preferences"]
@@ -207,13 +216,13 @@ def _validate_request(request):
     if version is not None and (type(version) is not int or version < 0):
         raise ReactionError("Invalid profile version")
     rows = request["evidence"]
-    if not isinstance(rows, list) or not 1 <= len(rows) <= 41:
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 42:
         raise ReactionError("Invalid prepared evidence list")
     seen = set()
     for row in rows:
         if not isinstance(row, dict) or set(row) != _EVIDENCE_KEYS:
             raise ReactionError("Invalid prepared evidence record")
-        if not isinstance(row["kind"], str) or row["kind"] not in {"situation", "preference", "memory", "context"}:
+        if not isinstance(row["kind"], str) or row["kind"] not in {"situation", "preference", "memory", "context", "project_goal"}:
             raise ReactionError("Unknown evidence kind")
         maximum = MAX_SITUATION_BYTES if row["kind"] == "situation" else MAX_CONTEXT_BYTES
         _text(row["content"], "evidence content", maximum)
@@ -237,6 +246,19 @@ def _validate_request(request):
         raise ReactionError("Situation provenance must remain the unverified input report")
     if any(not row["id"].startswith(row["kind"] + ":") for row in rows[1:]):
         raise ReactionError("Evidence ID must match its kind")
+    goals = [row for row in rows if row["kind"] == "project_goal"]
+    if len(goals) > 1:
+        raise ReactionError("At most one active project goal is permitted")
+    if goals:
+        goal = goals[0]
+        if goal["id"] != "project_goal:active" or goal["truncated"] or goal["status"] != GOAL_STATUS:
+            raise ReactionError("Invalid active project goal evidence")
+        try:
+            parsed = validate_goal_record(json.loads(goal["content"]), request["scope"])
+            if parsed["source"] != goal["source"] or _encoded(parsed).decode("utf-8") != goal["content"]:
+                raise ValueError("Project goal provenance mismatch")
+        except (ValueError, TypeError, RecursionError) as exc:
+            raise ReactionError("Invalid project goal record") from exc
     if not request["personalized"] and (len(rows) != 1 or version is not None):
         raise ReactionError("Generic request must not contain personal evidence")
     binding = {key: copy.deepcopy(request[key]) for key in _BINDING_KEYS}
@@ -278,6 +300,8 @@ def validate_reaction(request: dict, response: dict, model="external"):
         raise ReactionError("A prediction must cite its evidence")
     if request["personalized"] and not response["abstain"] and not any(i != "situation" for i in ids):
         raise ReactionError("A personalized prediction needs personal evidence; otherwise abstain")
+    if not response["abstain"] and "project_goal:active" in allowed and "project_goal:active" not in ids:
+        raise ReactionError("A non-abstained prediction must cite the active project goal")
     result = copy.deepcopy(response)
     result.update({"status": "abstained" if response["abstain"] else "predicted",
                    "model": model, "situation_sha256": request["situation_sha256"],

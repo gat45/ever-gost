@@ -129,3 +129,19 @@ Un oubli invalide les recherches enregistrées, car elles peuvent citer des él�
 - Sources vérifiées : [docs/research.md](docs/research.md).
 
 La recherche mémoire est lexicale. Pas de fidélité cognitive mesurée, d'entraînement LoRA, de graphe général, de veille planifiée, de portage ToRc/Hexagon/XDNA2, de voix ni de validation sur matériel utilisateur. Le modèle réel doit être installé séparément. Aucun choix de licence de distribution n'a été ajouté automatiquement au dépôt.
+
+## Objectif global par projet (0.3.1)
+
+Le rappel lexical ne doit jamais décider si l'objectif de fond apparaît dans le contexte. Un brief structuré, confirmé explicitement par l'utilisateur, conserve objectif, sous-objectifs, ressources, contraintes, inconnues et critères de réussite. Il est lié à une portée exacte `project:<id>` et injecté dans chaque étape de recherche et dans la prédiction personnalisée, même si les mots du rapport ne correspondent pas.
+
+```bash
+python -m evergost --db private/me.sqlite goal set examples/project-brief.json --scope project:search --source fixture:user-confirmation
+python -m evergost --db private/me.sqlite goal show --scope project:search
+python -m evergost --db private/me.sqlite run 'Review the report' --scope project:search --offline
+python -m evergost --db private/me.sqlite react prepare report.txt --scope project:search
+python -m evergost --db private/me.sqlite goal clear --scope project:search
+```
+
+Le fichier exemple est synthétique. Le setter est local et explicite, non disponible comme outil MCP d'écriture. La lecture MCP `evergost_prepare_reaction` inclut le brief lorsqu'il existe ; le mode générique ne le lit pas. Une nouvelle confirmation remplace le brief actif et les anciennes prédictions demeurent des archives indépendantes. Les runs figent la révision au départ ; une modification déclenche REVISE plutôt que de reprendre un ancien plan sous un autre objectif. L'effacement du brief supprime les checkpoints par prudence, mais pas les backups ni les fichiers externes déjà exportés. Les objectifs ne sont pas des autorisations, et citer leur preuve ne démontre ni l'alignement sémantique ni la fidélité personnelle. La sélection du projet et la confirmation du brief restent explicites. Aucun corpus personnel dans ce dépôt public.
+
+Voir [les sources et le protocole d'évaluation](docs/GOAL_MEMORY_RESEARCH.md).
