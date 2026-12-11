@@ -150,6 +150,12 @@ def parser():
     _model_options(a)
     a = sub.add_parser("cancel"); a.add_argument("id")
     a = sub.add_parser("runs"); a.add_argument("--id")
+    a = sub.add_parser("grade", help="Record a human quality rating for a finished run")
+    a.add_argument("id"); a.add_argument("--cohort", required=True); a.add_argument("--source", required=True)
+    for dimension in ("goal", "evidence", "novelty", "usefulness"):
+        a.add_argument("--" + dimension, type=int, required=True)
+    a = sub.add_parser("progress", help="Measure process history and human-rated quality separately")
+    a.add_argument("--scope", default="global"); a.add_argument("--cohort"); a.add_argument("--window", type=int, default=5)
     a = sub.add_parser("backup"); a.add_argument("path")
     sub.add_parser("purge", help="Delete ALL local personal records and compact the database; backups are separate")
     a = sub.add_parser("evaluate"); a.add_argument("cases"); a.add_argument("predictions"); a.add_argument("--generic")
@@ -324,6 +330,12 @@ def main(argv=None):
                 elif args.command == "runs":
                     runner = Runner(store)
                     result = runner.report(args.id) if args.id else runner.list()
+                elif args.command == "grade":
+                    from .progress import review_run, DIMENSIONS
+                    result = review_run(store, args.id, {d: getattr(args, d) for d in DIMENSIONS}, args.cohort, args.source)
+                elif args.command == "progress":
+                    from .progress import progress_report
+                    result = progress_report(store, args.scope, args.cohort, args.window)
                 elif args.command == "backup":
                     store.backup(args.path); result = {"backup": str(Path(args.path).resolve())}
                 elif args.command == "purge":

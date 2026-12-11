@@ -63,6 +63,10 @@ Les recherches peuvent suivre deux tours de références publiques retrouvées d
 les sources initiales (option CLI `--iterate` ou case dans l’interface locale).
 Voir [recherche itérative](docs/ITERATIVE_RESEARCH.md) pour les limites et la reprise.
 
+Chaque recherche expose ses indicateurs de processus. Les évaluations humaines
+sur l’objectif, les preuves, l’originalité et l’utilité restent distinctes des
+verdicts du modèle. Voir [mesure de la progression](docs/PROGRESS.md).
+
 ## Vérifier et corriger le profil
 
 ```bash

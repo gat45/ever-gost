@@ -18,7 +18,8 @@ Mise à jour : 11 décembre 2026. **Codé**, **testé avec fixtures** et **valid
 - [x] Adaptateur snapshot memellm schema 1 de la PR nº 2 ; tests de contrat.
 - [x] Mémoire persistante, recherche lexicale, provenance, scopes, sauvegarde et oubli.
 - [x] Import explicite des tables prototype sans approbation automatique.
-- [ ] Recherche vectorielle et graphe traversable ; les relations importées ne constituent pas encore un moteur de graphe.
+- [x] Rappel vectoriel borné (hash lexical par défaut, encodeur sémantique local optionnel), associations à un saut et transfert explicite de méthodes.
+- [ ] Index ANN persistant et graphe général traversable ; validation empirique des embeddings sur corpus réel.
 - [ ] Consolidation sémantique autonome et politique temporelle validée.
 
 ## 3. Apprentissage
@@ -26,7 +27,8 @@ Mise à jour : 11 décembre 2026. **Codé**, **testé avec fixtures** et **valid
 - [x] Validation/refus des interprétations, opposition confirmée, règle locale prioritaire.
 - [x] Révision du profil, révocation, traçabilité et compteur de version.
 - [x] Paires de préférence explicites exportables pour DPO, avec provenance et séparation des jeux.
-- [ ] Boucle d'apprentissage des stratégies et des échecs évaluée longitudinalement.
+- [x] Retour d’expérience explicite, réutilisation contextuelle et indicateurs automatiques de processus ; évaluations humaines longitudinales séparées.
+- [ ] Extraction automatique de stratégies validées et mesure prospective sur un corpus personnel.
 - [ ] LoRA réel, protection contre l'oubli et restauration de versions complètes du profil.
 
 ## 4. Recherche agentique
@@ -35,7 +37,8 @@ Mise à jour : 11 décembre 2026. **Codé**, **testé avec fixtures** et **valid
 - [x] Points de reprise, budgets persistants, arrêt contrôlé et gestion des erreurs.
 - [x] Récupération HTTPS limitée pour GitHub, arXiv, HF, Reddit et ByHand.
 - [x] Découverte arXiv/GitHub/HF et contrôle des URLs citées.
-- [ ] Agents indépendants, graphes de plans dynamiques et veille programmée.
+- [x] Suivi optionnel de références publiques déjà découvertes, jusqu’à deux tours bornés, et seconde critique après révision.
+- [ ] Agents indépendants, plans dynamiques généraux et veille programmée.
 - [ ] Expérimentation réelle dans des environnements autorisés ; aucune exécution shell par le modèle.
 
 ## 5. Runtime et interface

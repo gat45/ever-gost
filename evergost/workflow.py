@@ -284,7 +284,10 @@ class Runner:
                 return self.report(run_id)
             data["results"][stage] = result
             data["completed_stages"].append(stage)
-            data["profile_versions"].append({"stage": stage, "version": profile["version"]})
+            model_label = getattr(self.llm, "model", None)
+            if not isinstance(model_label, str) or not model_label.strip():
+                model_label = None
+            data["profile_versions"].append({"stage": stage, "version": profile["version"], "model": model_label})
             self._save(run)
         if self._goal_changed(run):
             return self.report(run_id)
@@ -303,6 +306,7 @@ class Runner:
         run = self.get(run_id)
         data = run["data"]
         engine = data["results"].get("revision", data["results"].get("engine", {}))
+        from .progress import run_metrics
         return {"run_id": run_id, "state": run["state"], "task": run["task"], "scope": run["scope"],
                 "project_brief": data.get("project_brief"),
                 "answer": engine.get("answer"), "citations": engine.get("citations", []),
@@ -318,4 +322,5 @@ class Runner:
                 "completed_stages": data["completed_stages"], "last_error": data["last_error"],
                 "sources": [{k: v for k, v in s.items() if k != "text"} for s in data["sources"]],
                 "source_errors": data["source_errors"],
-                "evidence_status": "retrieved_unverified" if data["sources"] else "context_only"}
+                "evidence_status": "retrieved_unverified" if data["sources"] else "context_only",
+                "process_metrics": run_metrics(data)}
