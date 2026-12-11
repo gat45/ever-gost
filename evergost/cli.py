@@ -114,6 +114,13 @@ def parser():
         if action == "set":
             g.add_argument("file", help="JSON project brief confirmed by the user")
             g.add_argument("--source", required=True)
+    a = sub.add_parser("learn", help="Record an explicit, scoped user report of a useful or failed strategy")
+    a.add_argument("--scope", required=True)
+    for field in ("situation", "method", "lesson", "source"):
+        a.add_argument("--" + field, required=True)
+    a.add_argument("--outcome", required=True, choices=("useful", "mixed", "failed", "unresolved"))
+    a = sub.add_parser("lessons", help="Inspect relevant strategy feedback locally")
+    a.add_argument("query"); a.add_argument("--scope", default="global"); a.add_argument("--limit", type=int, default=3)
     a = sub.add_parser("remember", help="Add a memory with its source")
     a.add_argument("text"); a.add_argument("--source", required=True)
     a.add_argument("--scope", default="global"); a.add_argument("--kind", default="episodic")
@@ -276,6 +283,12 @@ def main(argv=None):
                         result = {"scope": args.scope, "goal": store.get_project_brief(args.scope)}
                     else:
                         result = {"deleted": store.clear_project_brief(args.scope)}
+                elif args.command == "learn":
+                    from .learning import record_feedback
+                    result = record_feedback(store, **{key: getattr(args, key) for key in ("scope", "situation", "method", "outcome", "lesson", "source")})
+                elif args.command == "lessons":
+                    from .learning import relevant_feedback
+                    result = relevant_feedback(store, args.query, args.scope, args.limit)
                 elif args.command == "remember":
                     result = {"id": store.add_memory(args.text, args.source, args.kind, args.scope, args.status)}
                 elif args.command == "recall":

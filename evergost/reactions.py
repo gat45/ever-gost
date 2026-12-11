@@ -172,7 +172,8 @@ def prepare_reaction(store, situation: str, scope="global", personalized=True, c
                                     "reason": observation["reason"]}).decode("utf-8")
                 evidence.append(_record(f"preference:{preference['review_id']}", "preference",
                                         content, preference["source"], "reviewed_preference", truncate=True))
-            for memory in store.recall(situation, scope, limit=8):
+            from .learning import research_memory
+            for memory in research_memory(store, situation, scope, limit=8):
                 evidence.append(_record(f"memory:{memory['id']}", "memory", memory["content"],
                                         memory["source"], memory["status"], truncate=True))
         if context is not None:

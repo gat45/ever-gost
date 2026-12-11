@@ -22,6 +22,7 @@ def answers(citations=None, revision=False):
     if revision:
         result.append({"answer": "Synthetic revised draft.", "citations": citations or [],
                        "uncertainties": ["No device measurement was performed."]})
+        result.append({"issues": [], "needs_revision": False})
     result.append({"verdict": "ACCEPT", "reasons": ["Synthetic test response"]})
     return result
 
@@ -84,10 +85,28 @@ class WorkflowTests(unittest.TestCase):
     def test_critic_triggers_single_revision_then_governance(self):
         model = ScriptedModel(answers(revision=True))
         report = Runner(self.store, model, FakeSources()).start("Review synthetic data")
-        self.assertEqual(report["calls_used"], 6)
+        self.assertEqual(report["calls_used"], 7)
         self.assertEqual(report["answer"], "Synthetic revised draft.")
-        self.assertEqual(report["completed_stages"][-2:], ["revision", "governance"])
+        self.assertEqual(report["completed_stages"][-3:], ["revision", "recheck", "governance"])
         self.assertEqual(report["evidence_status"], "context_only")
+
+    def test_unresolved_second_critique_cannot_be_accepted(self):
+        outputs = answers(revision=True)
+        outputs[-2] = {"issues": ["Still unsupported"], "needs_revision": True}
+        report = Runner(self.store, ScriptedModel(outputs), FakeSources()).start("Review synthetic data")
+        self.assertEqual(report["state"], "needs_review")
+        self.assertEqual(report["governance"]["verdict"], "REVISE")
+        self.assertEqual(report["remaining_issues"], ["Still unsupported"])
+
+    def test_recheck_respects_budget_and_resumes(self):
+        model = ScriptedModel(answers(revision=True))
+        runner = Runner(self.store, model, FakeSources())
+        paused = runner.start("Review synthetic data", max_calls=5)
+        self.assertEqual(paused["state"], "budget_exhausted")
+        self.assertEqual(paused["completed_stages"][-1], "revision")
+        report = runner.resume(paused["run_id"], extra_calls=2)
+        self.assertEqual(report["completed_stages"][-2:], ["recheck", "governance"])
+        self.assertEqual(report["state"], "completed")
 
     def test_budget_resume_does_not_repeat_completed_stages_or_sources(self):
         model, sources = ScriptedModel(answers([URL])), FakeSources()
