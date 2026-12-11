@@ -8,12 +8,14 @@ from .goals import GOAL_GUIDANCE
 from .llm import ModelError
 from .learning import research_memory
 from .sources import SourceClient, SourceError, validate_url
+from .followup import candidates, validate_selection, MAX_ROUNDS, MAX_TOTAL
 
 
 STAGES = ("planning", "explorer", "engine", "critic", "governance")
 INSTRUCTIONS = {
     "planning": 'Return {"steps":["concrete research step"]}. State the actual goal and constraints.',
     "explorer": 'Return {"alternatives":["alternative"],"questions":["unresolved question"]}. Look for competing explanations.',
+    "explore_more": 'Return {"alternatives":["alternative"],"questions":["unresolved question"]}. Reassess the original goal with the newly retrieved documents; do not repeat resolved questions.',
     "engine": 'Return {"answer":"answer in the user language","citations":["exact supplied source URL"],"uncertainties":["limit"]}. Cite only retrieved evidence; distinguish predictions and observations.',
     "revision": 'Return {"answer":"corrected answer","citations":["exact supplied source URL"],"uncertainties":["limit"]}. Address the critic; never invent evidence.',
     "critic": 'Return {"issues":["concrete flaw"],"needs_revision":true}. Check goal fidelity, evidence, contradictions, unsupported claims and repeated completed work. Set needs_revision=false if no revision is needed.',
@@ -44,7 +46,7 @@ def _strings(value, name):
 def validate_stage(stage, result, sources):
     if not isinstance(result, dict):
         raise ValueError("Stage result must be an object")
-    fields = {"planning": ("steps",), "explorer": ("alternatives", "questions"),
+    fields = {"planning": ("steps",), "explorer": ("alternatives", "questions"), "explore_more": ("alternatives", "questions"),
               "engine": ("citations", "uncertainties"), "revision": ("citations", "uncertainties"),
               "critic": ("issues",), "recheck": ("issues",), "governance": ("reasons",)}
     for key in fields[stage]:
@@ -91,21 +93,24 @@ class Runner:
         return [dict(r) for r in self.store.db.execute(
             "SELECT id,task,scope,state,created_at,updated_at FROM eg_runs ORDER BY created_at DESC LIMIT 100")]
 
-    def start(self, task, scope="global", urls=(), max_calls=7, offline=False):
+    def start(self, task, scope="global", urls=(), max_calls=7, offline=False, iterative=False):
         if not isinstance(task, str) or not task.strip() or len(task) > 16000:
             raise ValueError("Task must contain 1 to 16000 characters")
         if not isinstance(scope, str) or not scope.strip() or len(scope) > 256:
             raise ValueError("Invalid task scope")
         if type(max_calls) is not int or not 1 <= max_calls <= 16:
             raise ValueError("Model budget must be between 1 and 16 calls")
-        if isinstance(urls, str) or len(urls) > 8:
+        if type(iterative) is not bool:
+            raise ValueError("Iterative exploration must be a boolean")
+        if isinstance(urls, str) or len(urls) > MAX_TOTAL:
             raise ValueError("Use at most 8 source URLs")
         urls = list(dict.fromkeys(validate_url(u) for u in urls))
         run = {"id": uuid.uuid4().hex, "task": task.strip(), "scope": scope,
                "state": "planned", "data": {"urls": urls, "sources": [], "source_errors": [],
                 "results": {}, "calls_used": 0, "max_calls": max_calls, "completed_stages": [],
                 "profile_versions": [], "retrieval_complete": False, "last_error": None,
-                "project_brief": self.store.get_project_brief(scope)}}
+                "project_brief": self.store.get_project_brief(scope),
+                "iterative": iterative, "followup_rounds": []}}
         with self.store.db:
             self.store.db.execute("INSERT INTO eg_runs VALUES (?,?,?,?,?,?,?)", (
                 run["id"], run["task"], scope, run["state"], json.dumps(run["data"]), _now(), _now()))
@@ -117,6 +122,7 @@ class Runner:
         run = self.get(run_id)
         return {"run_id": run_id, "state": run["state"], "task": run["task"],
                 "scope": run["scope"], "stages": list(STAGES), "source_urls": run["data"]["urls"],
+                "iterative": run["data"].get("iterative", False),
                 "project_brief": run["data"].get("project_brief"),
                 "preferences": self.store.active_preferences(run["scope"]),
                 "memories": research_memory(self.store, run["task"], run["scope"]),
@@ -132,6 +138,12 @@ class Runner:
     def _next(self, data):
         results = data["results"]
         for stage in STAGES:
+            if stage == "engine" and data.get("iterative"):
+                rounds = data.get("followup_rounds", [])
+                if (len(rounds) == 1 and rounds[0]["retrieved"] and
+                        "explore_more" not in results and len(data["urls"]) < MAX_TOTAL):
+                    if candidates(data["sources"], data["urls"]):
+                        return "explore_more"
             if stage == "governance" and results.get("critic", {}).get("needs_revision") and "revision" not in results:
                 return "revision"
             if stage == "governance" and "revision" in results and "recheck" not in results:
@@ -139,6 +151,47 @@ class Runner:
             if stage not in results:
                 return stage
         return None
+
+    def _followups(self, run):
+        """Checkpoint choices before reads, then record each completed read."""
+        data = run["data"]
+        if not data.get("iterative"):
+            return True
+        rounds = data.setdefault("followup_rounds", [])
+        for stage in ("explorer", "explore_more"):
+            if stage not in data["results"]:
+                continue
+            round_record = next((r for r in rounds if r["stage"] == stage), None)
+            if round_record is None:
+                if len(rounds) >= MAX_ROUNDS:
+                    continue
+                available = candidates(data["sources"], data["urls"])
+                chosen = validate_selection(data["results"][stage], available, MAX_TOTAL-len(data["urls"]))
+                round_record = {"stage": stage, "selected": [c for c in available if c["url"] in chosen],
+                                "retrieved": [], "failed": []}
+                rounds.append(round_record)
+                data["urls"].extend(chosen)
+                self._save(run)
+            for choice in round_record["selected"]:
+                url = choice["url"]
+                if url in round_record["retrieved"] or url in round_record["failed"]:
+                    continue
+                if self.get(run["id"])["state"] == "cancelled" or self._goal_changed(run):
+                    return False
+                try:
+                    source = self.sources.fetch(url)
+                    if source.get("url") != url:
+                        raise SourceError("Follow-up source URL mismatch")
+                except SourceError as exc:
+                    data["source_errors"].append({"url": url, "error": str(exc)})
+                    round_record["failed"].append(url)
+                else:
+                    data["sources"].append(source)
+                    round_record["retrieved"].append(url)
+                if self.get(run["id"])["state"] == "cancelled" or self._goal_changed(run):
+                    return False
+                self._save(run)
+        return True
 
     def _goal_changed(self, run):
         """Do not mix decisions made under different versions of the project goal."""
@@ -178,7 +231,12 @@ class Runner:
                     data["source_errors"].append({"url": url, "error": str(exc)})
             data["retrieval_complete"] = True
             self._save(run)
-        while (stage := self._next(data)) is not None:
+        while True:
+            if not self._followups(run):
+                return self.report(run_id)
+            stage = self._next(data)
+            if stage is None:
+                break
             # A stop requested by another process is checked before each model call.
             if self.get(run_id)["state"] == "cancelled":
                 return self.report(run_id)
@@ -199,6 +257,12 @@ class Runner:
             if goal is not None:
                 context["project_brief"] = goal
                 system += "\n" + GOAL_GUIDANCE
+            available = []
+            if data.get("iterative") and stage in ("explorer", "explore_more"):
+                available = candidates(data["sources"], data["urls"])
+                context["followup_candidates"] = available
+                context["followup_limit"] = min(2, MAX_TOTAL-len(data["urls"]))
+                system += "\nIf relevant, include followup_urls: a list of exact URLs from followup_candidates, at most followup_limit. Never construct a URL or search query. The host may retrieve these public documents only. Empty list if no new evidence is useful."
             messages = [{"role": "system", "content": system + "\n" + INSTRUCTIONS[stage]},
                         {"role": "user", "content": json.dumps(context, ensure_ascii=False)}]
             data["calls_used"] += 1
@@ -207,6 +271,8 @@ class Runner:
             self._save(run)
             try:
                 result = validate_stage(stage, self.llm.complete_json(messages), data["sources"])
+                if data.get("iterative") and stage in ("explorer", "explore_more"):
+                    validate_selection(result, available, MAX_TOTAL-len(data["urls"]))
             except (ModelError, ValueError) as exc:
                 run["state"] = "waiting_model"
                 data["last_error"] = f"{stage}: {exc}"
@@ -243,8 +309,10 @@ class Runner:
                 "uncertainties": engine.get("uncertainties", []),
                 "issues": data["results"].get("critic", {}).get("issues", []),
                  "remaining_issues": data["results"].get("recheck", {}).get("issues", []),
-                 "explorations": data["results"].get("explorer", {}).get("alternatives", []),
-                 "open_questions": data["results"].get("explorer", {}).get("questions", []),
+                 "explorations": list(dict.fromkeys(data["results"].get("explorer", {}).get("alternatives", []) + data["results"].get("explore_more", {}).get("alternatives", []))),
+                 "open_questions": list(dict.fromkeys(data["results"].get("explorer", {}).get("questions", []) + data["results"].get("explore_more", {}).get("questions", []))),
+                 "iterative": data.get("iterative", False),
+                 "followup_rounds": data.get("followup_rounds", []),
                 "governance": data["results"].get("governance"),
                 "calls_used": data["calls_used"], "max_calls": data["max_calls"],
                 "completed_stages": data["completed_stages"], "last_error": data["last_error"],

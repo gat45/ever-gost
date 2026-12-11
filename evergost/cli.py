@@ -143,6 +143,7 @@ def parser():
     a.add_argument("task"); a.add_argument("--scope", default="global")
     a.add_argument("--source", action="append", default=[])
     a.add_argument("--discover", action="store_true", help="Search arXiv, GitHub and Hugging Face")
+    a.add_argument("--iterate", action="store_true", help="Allow up to two bounded rounds following retrieved public document links")
     a.add_argument("--offline", action="store_true", help="Prepare a preview without model or network")
     a.add_argument("--max-calls", type=int, default=7); _model_options(a)
     a = sub.add_parser("resume"); a.add_argument("id"); a.add_argument("--extra-calls", type=int, default=0)
@@ -315,7 +316,7 @@ def main(argv=None):
                     result = store.forget_conversation(args.conversation) if args.conversation else {"deleted": store.forget_memory(args.memory)}
                 elif args.command == "run":
                     urls = args.source + (discovery_urls(args.task) if args.discover else [])
-                    result = Runner(store, None if args.offline else _model(args)).start(args.task, args.scope, urls, args.max_calls, args.offline)
+                    result = Runner(store, None if args.offline else _model(args)).start(args.task, args.scope, urls, args.max_calls, args.offline, iterative=args.iterate)
                 elif args.command == "resume":
                     result = Runner(store, _model(args)).resume(args.id, args.extra_calls)
                 elif args.command == "cancel":

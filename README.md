@@ -59,6 +59,10 @@ La recherche exploite également des vecteurs lexicaux locaux, des associations
 et des méthodes explicitement partagées entre projets. Pour activer des embeddings
 sémantiques, voir [le guide de mémoire associative](docs/ASSOCIATIVE_MEMORY.md).
 
+Les recherches peuvent suivre deux tours de références publiques retrouvées dans
+les sources initiales (option CLI `--iterate` ou case dans l’interface locale).
+Voir [recherche itérative](docs/ITERATIVE_RESEARCH.md) pour les limites et la reprise.
+
 ## Vérifier et corriger le profil
 
 ```bash

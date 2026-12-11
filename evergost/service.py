@@ -120,7 +120,8 @@ def make_server(db_path, port=0, llm=None, token=None):
                                 if type(offline) is not bool:
                                     raise ValueError("offline must be a boolean")
                                 value = runner.start(data.get("task", ""), data.get("scope", "global"),
-                                                     data.get("sources", []), data.get("max_calls", 7), offline)
+                                                     data.get("sources", []), data.get("max_calls", 7), offline,
+                                                     iterative=data.get("iterative", False))
                             else:
                                 value = runner.resume(data.get("id", ""), data.get("extra_calls", 0))
                         finally:
