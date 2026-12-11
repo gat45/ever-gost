@@ -39,7 +39,7 @@ class AssociativeTests(unittest.TestCase):
         b = self.store.add_memory("related observation", "fixture:b")
         def encoder(texts):
             table = {"query": [1, 0, 0], "first mechanism": [0.8, 0.6, 0],
-                     "related observation": [0.2, 0.98, 0]}
+                     "related observation": [0.25, 0.968, 0]}
             return [table[t] for t in texts]
         rows = associative_recall(self.store, "query", encoder=encoder, limit=2)
         self.assertEqual([x["id"] for x in rows], [a, b])
