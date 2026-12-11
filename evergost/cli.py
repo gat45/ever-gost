@@ -49,14 +49,22 @@ def _write_private(path, value):
 
 
 def _model_options(parser):
+    parser.allow_abbrev = False
     parser.add_argument("--base-url", default=os.environ.get("EVERGOST_BASE_URL", "http://127.0.0.1:8080/v1"))
     parser.add_argument("--model", default=os.environ.get("EVERGOST_MODEL", "local"))
     parser.add_argument("--timeout", type=float, default=30)
     parser.add_argument("--max-tokens", type=int, default=2048)
+    parser.add_argument("--allow-private-network", action="store_true",
+                        help="Explicitly allow the selected RFC1918 IPv4 model endpoint")
+    parser.add_argument("--api-key-env", default="EVERGOST_API_KEY" if "EVERGOST_API_KEY" in os.environ else None,
+                        help="Name of the environment variable holding the API key; never the key itself")
+    parser.add_argument("--allow-remote-host", help="Explicit exact DNS host for a remote HTTPS model endpoint")
 
 
 def _model(args):
-    return LocalLLM(base_url=args.base_url, model=args.model, timeout=args.timeout, max_tokens=args.max_tokens)
+    return LocalLLM(base_url=args.base_url, model=args.model, timeout=args.timeout, max_tokens=args.max_tokens,
+                    allow_private_network=args.allow_private_network, api_key_env=args.api_key_env,
+                    allow_remote_host=args.allow_remote_host)
 
 
 def parser():
@@ -74,6 +82,12 @@ def parser():
     a.add_argument("path")
     a = sub.add_parser("import-memellm", help="Import a memellm schema-1 snapshot")
     a.add_argument("file")
+    a = sub.add_parser("import-bundle", help="Import scoped evidence without accepting preferences")
+    a.add_argument("file")
+    a = sub.add_parser("model-check", help="Identify the selected local model without reading personal memory")
+    _model_options(a)
+    a.set_defaults(model=os.environ.get("EVERGOST_MODEL"))
+    a.add_argument("--completion", action="store_true", help="Also send a fixed harmless test prompt")
     a = sub.add_parser("observations", help="Inspect proposed, accepted or rejected corrections")
     a.add_argument("--status", choices=("proposed", "accepted", "rejected"))
     a = sub.add_parser("observe", help="Record one explicit preference proposal")
@@ -100,6 +114,22 @@ def parser():
         if action == "set":
             g.add_argument("file", help="JSON project brief confirmed by the user")
             g.add_argument("--source", required=True)
+    a = sub.add_parser("learn", help="Record an explicit, scoped user report of a useful or failed strategy")
+    a.add_argument("--scope", required=True)
+    for field in ("situation", "method", "lesson", "source"):
+        a.add_argument("--" + field, required=True)
+    a.add_argument("--outcome", required=True, choices=("useful", "mixed", "failed", "unresolved"))
+    a = sub.add_parser("lessons", help="Inspect relevant strategy feedback locally")
+    a.add_argument("query"); a.add_argument("--scope", default="global"); a.add_argument("--limit", type=int, default=3)
+    a = sub.add_parser("associate", help="Inspect local vector and associative recall")
+    a.add_argument("query"); a.add_argument("--scope", default="global"); a.add_argument("--limit", type=int, default=5)
+    a = sub.add_parser("transfer", help="Approve an abstract method for reuse across projects")
+    a.add_argument("--scope", required=True)
+    for field in ("method", "applicability", "limitations", "source"):
+        a.add_argument("--" + field, required=True)
+    a.add_argument("--tag", action="append", required=True)
+    a = sub.add_parser("transfers", help="Inspect relevant cross-project methods")
+    a.add_argument("query"); a.add_argument("--scope", required=True)
     a = sub.add_parser("remember", help="Add a memory with its source")
     a.add_argument("text"); a.add_argument("--source", required=True)
     a.add_argument("--scope", default="global"); a.add_argument("--kind", default="episodic")
@@ -113,12 +143,19 @@ def parser():
     a.add_argument("task"); a.add_argument("--scope", default="global")
     a.add_argument("--source", action="append", default=[])
     a.add_argument("--discover", action="store_true", help="Search arXiv, GitHub and Hugging Face")
+    a.add_argument("--iterate", action="store_true", help="Allow up to two bounded rounds following retrieved public document links")
     a.add_argument("--offline", action="store_true", help="Prepare a preview without model or network")
     a.add_argument("--max-calls", type=int, default=7); _model_options(a)
     a = sub.add_parser("resume"); a.add_argument("id"); a.add_argument("--extra-calls", type=int, default=0)
     _model_options(a)
     a = sub.add_parser("cancel"); a.add_argument("id")
     a = sub.add_parser("runs"); a.add_argument("--id")
+    a = sub.add_parser("grade", help="Record a human quality rating for a finished run")
+    a.add_argument("id"); a.add_argument("--cohort", required=True); a.add_argument("--source", required=True)
+    for dimension in ("goal", "evidence", "novelty", "usefulness"):
+        a.add_argument("--" + dimension, type=int, required=True)
+    a = sub.add_parser("progress", help="Measure process history and human-rated quality separately")
+    a.add_argument("--scope", default="global"); a.add_argument("--cohort"); a.add_argument("--window", type=int, default=5)
     a = sub.add_parser("backup"); a.add_argument("path")
     sub.add_parser("purge", help="Delete ALL local personal records and compact the database; backups are separate")
     a = sub.add_parser("evaluate"); a.add_argument("cases"); a.add_argument("predictions"); a.add_argument("--generic")
@@ -189,6 +226,8 @@ def main(argv=None):
     try:
         if args.command == "react":
             result = _reaction_command(args)
+        elif args.command == "model-check":
+            result = _model(args).check(completion=args.completion)
         elif args.command == "mcp":
             from .mcp import serve_stdio
             serve_stdio(args.db, llm=_model(args))
@@ -230,6 +269,9 @@ def main(argv=None):
                 elif args.command == "import-memellm":
                     from .importers import import_memellm_snapshot
                     result = import_memellm_snapshot(store, args.file)
+                elif args.command == "import-bundle":
+                    from .bundles import import_bundle
+                    result = import_bundle(store, args.file)
                 elif args.command == "observations":
                     result = store.observations(args.status)
                 elif args.command == "observe":
@@ -257,6 +299,21 @@ def main(argv=None):
                         result = {"scope": args.scope, "goal": store.get_project_brief(args.scope)}
                     else:
                         result = {"deleted": store.clear_project_brief(args.scope)}
+                elif args.command == "learn":
+                    from .learning import record_feedback
+                    result = record_feedback(store, **{key: getattr(args, key) for key in ("scope", "situation", "method", "outcome", "lesson", "source")})
+                elif args.command == "lessons":
+                    from .learning import relevant_feedback
+                    result = relevant_feedback(store, args.query, args.scope, args.limit)
+                elif args.command == "associate":
+                    from .associative import associative_recall
+                    result = associative_recall(store, args.query, args.scope, args.limit)
+                elif args.command == "transfer":
+                    from .transfer import approve_transfer
+                    result = approve_transfer(store, scope=args.scope, method=args.method, applicability=args.applicability, limitations=args.limitations, tags=args.tag, source=args.source)
+                elif args.command == "transfers":
+                    from .transfer import transferable_methods
+                    result = transferable_methods(store, args.query, args.scope)
                 elif args.command == "remember":
                     result = {"id": store.add_memory(args.text, args.source, args.kind, args.scope, args.status)}
                 elif args.command == "recall":
@@ -265,7 +322,7 @@ def main(argv=None):
                     result = store.forget_conversation(args.conversation) if args.conversation else {"deleted": store.forget_memory(args.memory)}
                 elif args.command == "run":
                     urls = args.source + (discovery_urls(args.task) if args.discover else [])
-                    result = Runner(store, None if args.offline else _model(args)).start(args.task, args.scope, urls, args.max_calls, args.offline)
+                    result = Runner(store, None if args.offline else _model(args)).start(args.task, args.scope, urls, args.max_calls, args.offline, iterative=args.iterate)
                 elif args.command == "resume":
                     result = Runner(store, _model(args)).resume(args.id, args.extra_calls)
                 elif args.command == "cancel":
@@ -273,6 +330,12 @@ def main(argv=None):
                 elif args.command == "runs":
                     runner = Runner(store)
                     result = runner.report(args.id) if args.id else runner.list()
+                elif args.command == "grade":
+                    from .progress import review_run, DIMENSIONS
+                    result = review_run(store, args.id, {d: getattr(args, d) for d in DIMENSIONS}, args.cohort, args.source)
+                elif args.command == "progress":
+                    from .progress import progress_report
+                    result = progress_report(store, args.scope, args.cohort, args.window)
                 elif args.command == "backup":
                     store.backup(args.path); result = {"backup": str(Path(args.path).resolve())}
                 elif args.command == "purge":

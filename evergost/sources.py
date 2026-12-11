@@ -44,10 +44,15 @@ class _PlainText(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.skip = 0
         self.parts = []
+        self.links = []
 
     def handle_starttag(self, tag, attrs):
         if tag in ("script", "style", "noscript"):
             self.skip += 1
+        elif not self.skip and tag == "a" and len(self.links) < 128:
+            href = dict(attrs).get("href")
+            if isinstance(href, str) and len(href) <= 1600:
+                self.links.append(href)
 
     def handle_endtag(self, tag):
         if tag in ("script", "style", "noscript"):
@@ -86,16 +91,18 @@ class SourceClient:
         if len(raw) > self.max_bytes:
             raise SourceError("Source exceeds the byte limit")
         text = raw.decode("utf-8", errors="replace")
+        links = []
         if content_type == "text/html":
             parser = _PlainText()
             parser.feed(text)
             text = "\n".join(parser.parts)
+            links = parser.links
         if not text.strip():
             raise SourceError("Source is empty")
         return {"url": url, "sha256": hashlib.sha256(raw).hexdigest(),
                 "text": text[:self.max_chars], "truncated": len(text) > self.max_chars,
                 "retrieved_at": datetime.now(timezone.utc).isoformat(),
-                "status": "retrieved_unverified", "content_type": content_type}
+                "status": "retrieved_unverified", "content_type": content_type, "links": links}
 
 
 def discovery_urls(query, providers=("arxiv", "github", "huggingface")):

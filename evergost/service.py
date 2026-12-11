@@ -72,6 +72,12 @@ def make_server(db_path, port=0, llm=None, token=None):
                     elif parts.path == "/api/runs":
                         runner = Runner(store)
                         value = runner.report(params["id"][0]) if "id" in params else runner.list()
+                    elif parts.path == "/api/progress":
+                        from .progress import progress_report
+                        value = progress_report(store, scope, params.get("cohort", [None])[0])
+                    elif parts.path == "/api/lessons":
+                        from .learning import relevant_feedback
+                        value = relevant_feedback(store, params.get("q", [""])[0], scope)
                     elif parts.path == "/api/recall":
                         value = store.recall(params.get("q", [""])[0], scope)
                     else:
@@ -99,6 +105,17 @@ def make_server(db_path, port=0, llm=None, token=None):
                             raise ValueError("Unknown observation")
                         value = store.review_observation(data["id"], data["accepted"],
                             scope=data.get("scope", found["scope"]), reason=data.get("reason", ""))
+                    elif self.path == "/api/grade":
+                        from .progress import review_run
+                        if set(data) != {"run_id", "scores", "cohort", "source"}:
+                            raise ValueError("Explicit run rating requires run_id, scores, cohort and source")
+                        value = review_run(store, **data)
+                    elif self.path == "/api/learn":
+                        from .learning import record_feedback
+                        fields = ("scope", "situation", "method", "outcome", "lesson", "source")
+                        if set(data) != set(fields):
+                            raise ValueError("Explicit user feedback requires all six fields")
+                        value = record_feedback(store, **data)
                     elif self.path == "/api/cancel":
                         value = Runner(store).cancel(data.get("id", ""))
                     elif self.path in ("/api/run", "/api/resume"):
@@ -111,7 +128,8 @@ def make_server(db_path, port=0, llm=None, token=None):
                                 if type(offline) is not bool:
                                     raise ValueError("offline must be a boolean")
                                 value = runner.start(data.get("task", ""), data.get("scope", "global"),
-                                                     data.get("sources", []), data.get("max_calls", 7), offline)
+                                                     data.get("sources", []), data.get("max_calls", 7), offline,
+                                                     iterative=data.get("iterative", False))
                             else:
                                 value = runner.resume(data.get("id", ""), data.get("extra_calls", 0))
                         finally:

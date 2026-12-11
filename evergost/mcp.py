@@ -77,7 +77,7 @@ TOOLS = [
           _object({"request": {"type": "object"}, "response": {"type": "object"},
                    "model": {"type": "string", "minLength": 1, "maxLength": 256,
                              "default": "external"}}, ("request", "response"))),
-    _tool("evergost_predict_reaction", "Predict a reaction through the configured loopback "
+    _tool("evergost_predict_reaction", "Predict a reaction through the explicitly configured "
           "LLM and validate its response. No actions are executed and no memory is changed.",
           _REACTION_INPUT, deterministic=False),
 ]
@@ -300,14 +300,24 @@ def serve_stdio(db_path, llm=None, input_stream=None, output_stream=None):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Ever-Gost read-only MCP 2025-11-25 stdio server")
+    parser = argparse.ArgumentParser(description="Ever-Gost read-only MCP 2025-11-25 stdio server", allow_abbrev=False)
     parser.add_argument("--db", default=os.environ.get("EVERGOST_DB", str(Path.home() / ".ever-gost.sqlite")))
-    parser.add_argument("--base-url", help="Optional loopback OpenAI-compatible endpoint for direct prediction")
+    parser.add_argument("--base-url", help="Optional local OpenAI-compatible endpoint for direct prediction")
     parser.add_argument("--model", default=os.environ.get("EVERGOST_MODEL", "local"))
     parser.add_argument("--timeout", type=float, default=30)
+    parser.add_argument("--allow-private-network", action="store_true",
+                        help="Allow an explicitly configured RFC 1918 IPv4 endpoint")
+    parser.add_argument("--allow-remote-host", metavar="HOST",
+                        help="Allow this exact DNS hostname over HTTPS only")
+    parser.add_argument("--api-key-env",
+                        default="EVERGOST_API_KEY" if "EVERGOST_API_KEY" in os.environ else None,
+                        help="Environment-variable name containing the bearer key")
     args = parser.parse_args(argv)
     try:
-        llm = LocalLLM(args.base_url, args.model, timeout=args.timeout) if args.base_url else None
+        llm = LocalLLM(args.base_url, args.model, timeout=args.timeout,
+                       allow_private_network=args.allow_private_network,
+                       allow_remote_host=args.allow_remote_host,
+                       api_key_env=args.api_key_env) if args.base_url else None
         return serve_stdio(args.db, llm)
     except (ValueError, OSError, sqlite3.Error) as exc:
         print(f"MCP server could not start: {exc}", file=sys.stderr)

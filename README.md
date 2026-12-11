@@ -2,7 +2,7 @@
 
 Agent personnel de recherche avec mémoire locale, préférences vérifiables et recherches reprises après interruption.
 
-**Version 0.3 — mémoire, prédiction de réaction sur texte brut et outils MCP.** Le programme prépare une prédiction avec ses sources, peut la confier à un modèle local ou à un agent hôte, puis conserve la prédiction avant de recevoir la réponse humaine. Aucune fidélité à une personne réelle n'est établie.
+**Version 0.3.3 — mémoire par projet, modèle local authentifié et outils MCP.** Le programme prépare une prédiction avec ses sources, peut la confier à un modèle local ou à un agent hôte, puis conserve la prédiction avant de recevoir la réponse humaine. Aucune fidélité à une personne réelle n'est établie.
 
 ## Démarrer
 
@@ -28,17 +28,44 @@ python -m evergost --db private/me.sqlite import /chemin/conversations.json
 python -m evergost --db private/me.sqlite import /chemin/messages.jsonl
 python -m evergost --db private/me.sqlite import-markdown /chemin/clone-local-memellm
 python -m evergost --db private/me.sqlite import-memellm /chemin/snapshot.json
+python -m evergost --db private/me.sqlite import-bundle /chemin/memory-bundle.json
 ```
 
 Formats : listes de messages, objets avec `messages`, JSONL, export ChatGPT avec `mapping` et `current_node`. Seule la branche active de l'export ChatGPT est retenue. Un export dont la branche est ambiguë doit être corrigé explicitement. Les pièces jointes binaires ne sont pas interprétées.
 
 L'import memellm utilise un **clone local autorisé** ou un snapshot `schema: 1`. Il conserve chemins, sections, hashes et statuts de preuve. Le format snapshot correspond au runtime de la PR nº 2, encore non fusionnée lors de cette implémentation : https://github.com/gat45/memellm/pull/2. Aucune API HTTP memellm n'est supposée. Aucune conversation privée n'est fournie dans ce dépôt public.
 
+L'[import de bundles](docs/MEMORY_BUNDLES.md) conserve une portée explicite pour
+chaque enregistrement, sa provenance, son environnement, ses limites et ses
+contradictions. Il distingue les citations utilisateur des synthèses importées.
+Il n'accepte aucune préférence et ne confirme aucun objectif automatiquement.
+Les imports Markdown et schema-1 historiques gardent leur portée globale.
+
 Les anciens scripts et leurs tables sont conservés. Pour importer leurs données sans les valider automatiquement :
 
 ```bash
 python -m evergost --db /chemin/ancienne.sqlite migrate-legacy
 ```
+
+## Apprendre des retours d’expérience
+
+Les corrections explicites peuvent désormais enregistrer une situation, une méthode,
+un résultat et une leçon sourcée. Elles sont réutilisées dans le contexte des
+recherches ultérieures, sans modifier les poids du modèle ni devenir des règles
+universelles. Le formulaire de retour est également accessible depuis les recherches
+locales enregistrées. Voir [le guide d’apprentissage](docs/LEARNING.md).
+
+La recherche exploite également des vecteurs lexicaux locaux, des associations
+et des méthodes explicitement partagées entre projets. Pour activer des embeddings
+sémantiques, voir [le guide de mémoire associative](docs/ASSOCIATIVE_MEMORY.md).
+
+Les recherches peuvent suivre deux tours de références publiques retrouvées dans
+les sources initiales (option CLI `--iterate` ou case dans l’interface locale).
+Voir [recherche itérative](docs/ITERATIVE_RESEARCH.md) pour les limites et la reprise.
+
+Chaque recherche expose ses indicateurs de processus. Les évaluations humaines
+sur l’objectif, les preuves, l’originalité et l’utilité restent distinctes des
+verdicts du modèle. Voir [mesure de la progression](docs/PROGRESS.md).
 
 ## Vérifier et corriger le profil
 
@@ -65,6 +92,21 @@ python -m evergost --db private/me.sqlite run "Comparer mémoire et réflexion d
 ```
 
 Options : `--base-url http://127.0.0.1:8080/v1`, `--model local`, `--timeout 30`, `--max-tokens 2048`. Variables : `EVERGOST_BASE_URL`, `EVERGOST_MODEL`. Le serveur doit supporter des réponses JSON. Les erreurs, sorties tronquées et réponses vides sont signalées ; aucune réponse de substitution n'est présentée comme celle du modèle.
+
+`model-check` interroge `/v1/models` sans ouvrir la mémoire. L'option `--completion`
+ajoute un bref appel de diagnostic sans données personnelles. `--model auto`
+sélectionne uniquement un identifiant unique annoncé par le serveur. Une clé
+peut être lue dans `EVERGOST_API_KEY` ou dans une variable explicitement nommée
+avec `--api-key-env`. La clé n'est pas un argument de commande.
+
+Un serveur sur une adresse IPv4 privée exige `--allow-private-network` pour
+chaque lancement. Cette option concerne le client modèle ; l'interface web
+Ever-Gost reste limitée à la machine locale. Voir les [commandes et limites
+du branchement local](docs/LOCAL_MODEL.md).
+
+Un endpoint HTTPS distant exige `--allow-remote-host` avec son nom DNS exact.
+Le client conserve la vérification TLS et refuse les redirections ; cette
+autorisation ne prouve pas la disponibilité du serveur ni le lieu du calcul.
 
 Le programme prépare un plan, explore des alternatives, construit une réponse, la critique puis rend un verdict. Une révision supplémentaire est possible. Il garde des points de reprise en SQLite et limite chaque recherche à un budget d'appels. Ce sont des rôles successifs du même modèle, sans garantie d'indépendance entre leurs jugements.
 
@@ -93,7 +135,7 @@ python -m evergost --db private/me.sqlite react predict private/situation.txt --
 python -m evergost --db private/me.sqlite mcp
 ```
 
-`prepare` produit les messages et le schéma à fournir au modèle hôte, sans appeler de modèle. `predict` utilise le serveur local configuré. Le serveur MCP stdio expose cinq outils en lecture seule : profil, recherche mémoire, préparation, validation et prédiction. Il est lancé par un hôte compatible ; son installation dans ChatGPT n'est pas automatique.
+`prepare` produit les messages et le schéma à fournir au modèle hôte, sans appeler de modèle. `predict` utilise le serveur local configuré. Le serveur MCP stdio expose six outils en lecture seule : profil, audit de profil, recherche mémoire, préparation, validation et prédiction. Il est lancé par un hôte compatible ; son installation dans ChatGPT n'est pas automatique.
 
 Chaque contexte explicite porte une source et un statut. Un champ `scope` facultatif permet de limiter un souvenir à son projet ; seuls `global` et la portée demandée sont retenus. Le mode `--generic` exclut toute mémoire personnelle pour servir de comparaison.
 
@@ -120,6 +162,13 @@ python -m evergost --db private/me.sqlite purge
 ```
 
 Un oubli invalide les recherches enregistrées, car elles peuvent citer des éléments oubliés. `purge` efface les données locales des anciennes et nouvelles tables et compacte la base. Les sauvegardes et exports séparés restent à supprimer séparément. La base n'est pas chiffrée ; les permissions privées de fichier ne remplacent pas le chiffrement du disque. Sur Windows, les ACL du compte restent déterminantes.
+
+Pour une conversation importée, `forget --conversation` retire aussi ses
+observations et leurs revues. `forget --memory` retire le souvenir, ses
+interprétations directement liées au même message et les checkpoints. Le message
+original de la conversation, les citations indépendantes et les fichiers sources
+restent présents ; utiliser l'oubli de conversation pour retirer la conversation
+stockée. Les bundles n'ajoutent pas de préférences dérivées.
 
 ## État et limites
 
@@ -158,3 +207,17 @@ python -m evergost --db private/me.sqlite review 1 --accept
 Douze dimensions de décision et de travail sont couvertes par des questions de situation. L'outil MCP read-only `evergost_profile_audit` peut proposer les prochaines questions. Un signal adjacent (ex. vérifier les preuves) ne résout pas une dimension différente (ex. arbitrer qualité/temps). Une réponse explicite reste proposée jusqu'à revue ; les questions en attente de revue ne sont pas répétées. Le nombre de dimensions documentées ne mesure pas une personnalité, une fidélité ou une confiance psychométrique. Les questions sont des gabarits déterministes, pas un LLM entraîné ; leur ordre est un choix de conception à évaluer. Aucun profil clinique ni donnée personnelle n'est fourni dans le dépôt public.
 
 Sources : https://arxiv.org/abs/2510.12015 (elicitation par questions successives) ; https://arxiv.org/abs/2510.17132 (préférences latentes) ; https://arxiv.org/abs/2610.30485 (mémoire des préférences d'interaction et contexte). Les résultats de ces publications ne sont pas reproduits par cette version.
+
+## Continuité du profil (0.3.3)
+
+Le moteur de recherche reçoit désormais le texte et le contexte des réponses
+d'entretien acceptées, en plus du nom de la règle et de sa provenance. Les
+propositions, rejets et réponses limitées à un autre projet restent exclus du
+profil actif. Les nouvelles fonctionnalités réutilisent le stockage, les
+objectifs, les entretiens et les évaluations existants.
+
+Un réimport qui change l'ordre, les dates des messages ou la source invalide
+les interprétations dépendantes. Les citations distinguent conversation et
+message ; un réimport identique conserve les revues existantes.
+
+Voir [l'état de fonctionnement et les lacunes restantes](docs/READINESS.md).
