@@ -2,7 +2,7 @@
 
 Agent personnel de recherche avec mémoire locale, préférences vérifiables et recherches reprises après interruption.
 
-**Version 0.2 — noyau fonctionnel testé sur données synthétiques.** Le programme ne possède encore aucune mesure de fidélité à une personne réelle. Il apprend des critères de travail confirmés, pas une identité ni une conscience.
+**Version 0.3 — mémoire, prédiction de réaction sur texte brut et outils MCP.** Le programme prépare une prédiction avec ses sources, peut la confier à un modèle local ou à un agent hôte, puis conserve la prédiction avant de recevoir la réponse humaine. Aucune fidélité à une personne réelle n'est établie.
 
 ## Démarrer
 
@@ -84,6 +84,20 @@ python -m evergost --db private/me.sqlite serve --port 8787
 ```
 
 Ouvrir l'URL affichée au lancement. L'interface permet de vérifier les propositions, consulter le profil, préparer une recherche, lire son résultat, la reprendre et l'arrêter. L'API est limitée à l'ordinateur local et protégée par une clé de session. Ce n'est pas une application Android native ni un service déployé à distance.
+
+## Interroger l'agent sur une situation brute
+
+```bash
+python -m evergost --db private/me.sqlite react prepare private/situation.txt --context private/context.json --scope project:demo --output private/request.json
+python -m evergost --db private/me.sqlite react predict private/situation.txt --scope project:demo --model local
+python -m evergost --db private/me.sqlite mcp
+```
+
+`prepare` produit les messages et le schéma à fournir au modèle hôte, sans appeler de modèle. `predict` utilise le serveur local configuré. Le serveur MCP stdio expose cinq outils en lecture seule : profil, recherche mémoire, préparation, validation et prédiction. Il est lancé par un hôte compatible ; son installation dans ChatGPT n'est pas automatique.
+
+Chaque contexte explicite porte une source et un statut. Un champ `scope` facultatif permet de limiter un souvenir à son projet ; seuls `global` et la portée demandée sont retenus. Le mode `--generic` exclut toute mémoire personnelle pour servir de comparaison.
+
+Le protocole complet, les limites et les commandes de gel/évaluation sont dans [docs/REACTIONS.md](docs/REACTIONS.md). Les outils suivent MCP **2025-11-25** : https://modelcontextprotocol.io/specification/2025-11-25/basic/transports.
 
 ## Évaluer avant de parler de double numérique
 

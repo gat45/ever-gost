@@ -26,6 +26,14 @@ def _json_file(path):
     return json.loads(raw.decode("utf-8-sig"))
 
 
+def _text_file(path):
+    with Path(path).open("rb") as stream:
+        raw = stream.read(200_001)
+    if len(raw) > 200_000:
+        raise ValueError("Text file exceeds 200000 bytes")
+    return raw.decode("utf-8-sig")
+
+
 def _output(value):
     print(json.dumps(value, ensure_ascii=False, indent=2))
 
@@ -107,13 +115,72 @@ def parser():
     a = sub.add_parser("dpo-export"); a.add_argument("file"); a.add_argument("output")
     a = sub.add_parser("serve", help="Serve a local web interface and authenticated API")
     a.add_argument("--port", type=int, default=8787); _model_options(a)
+    a = sub.add_parser("mcp", help="Serve read-only agent tools over local stdio")
+    _model_options(a)
+    a = sub.add_parser("react", help="Predict a reaction from a raw situation and record a blind comparison")
+    reactions = a.add_subparsers(dest="reaction_command", required=True)
+    for action in ("prepare", "predict"):
+        r = reactions.add_parser(action)
+        r.add_argument("situation", help="UTF-8 file containing the raw situation")
+        r.add_argument("--context", help="JSON array of sourced context records")
+        r.add_argument("--scope", default="global")
+        r.add_argument("--generic", action="store_true", help="Exclude all personal memory and context")
+        r.add_argument("--output", help="Create a private JSON output; refuse overwrites")
+        if action == "predict":
+            _model_options(r)
+    r = reactions.add_parser("validate", help="Validate an external model response against its prepared request")
+    r.add_argument("request"); r.add_argument("response")
+    r.add_argument("--model-label", required=True); r.add_argument("--output")
+    r = reactions.add_parser("freeze", help="Record the prediction before the actual reply is known")
+    r.add_argument("request"); r.add_argument("prediction"); r.add_argument("output")
+    r.add_argument("--case-id", required=True)
+    r = reactions.add_parser("actual", help="Attach the later actual reply without changing the prediction")
+    r.add_argument("prediction"); r.add_argument("output")
+    r.add_argument("--reply", required=True, help="UTF-8 file containing the actual user reply")
+    r.add_argument("--source", required=True); r.add_argument("--observed-at", required=True)
+    r.add_argument("--assessment", help="Optional explicit human assessment JSON")
+    r = reactions.add_parser("score", help="Count pending records and score only observed replies")
+    r.add_argument("records", nargs="+")
     return p
+
+
+def _reaction_command(args):
+    from .reactions import prepare_reaction, predict_reaction, validate_reaction
+    from .reaction_evaluation import freeze_prediction, attach_actual, load_record, evaluate_records
+    action = args.reaction_command
+    if action in ("prepare", "predict"):
+        situation = _text_file(args.situation)
+        context = _json_file(args.context) if args.context and not args.generic else None
+        with Store(args.db) as store:
+            kwargs = {"scope": args.scope, "personalized": not args.generic, "context": context}
+            if action == "prepare":
+                result = prepare_reaction(store, situation, **kwargs)
+            else:
+                result = predict_reaction(store, situation, _model(args), **kwargs)
+    elif action == "validate":
+        result = validate_reaction(_json_file(args.request), _json_file(args.response), model=args.model_label)
+    elif action == "freeze":
+        return freeze_prediction(args.output, _json_file(args.request), _json_file(args.prediction), args.case_id)
+    elif action == "actual":
+        return attach_actual(args.prediction, args.output, _text_file(args.reply), args.source,
+                             args.observed_at, assessment=_json_file(args.assessment) if args.assessment else None)
+    else:
+        return evaluate_records([load_record(path) for path in args.records])
+    if args.output:
+        _write_private(args.output, result)
+    return result
 
 
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
-        if args.command == "evaluate":
+        if args.command == "react":
+            result = _reaction_command(args)
+        elif args.command == "mcp":
+            from .mcp import serve_stdio
+            serve_stdio(args.db, llm=_model(args))
+            return 0
+        elif args.command == "evaluate":
             cases, predictions = load_cases(args.cases), _json_file(args.predictions)
             result = compare_predictions(cases, _json_file(args.generic), predictions) if args.generic else score_predictions(cases, predictions)
         elif args.command == "split":

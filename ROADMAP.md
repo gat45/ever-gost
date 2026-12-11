@@ -58,7 +58,20 @@ Mise à jour : 11 décembre 2026. **Codé**, **testé avec fixtures** et **valid
 - [ ] Chiffrement, gestion des clés et contrôles d'accès multi-utilisateur.
 - [ ] Résistance aux injections évaluée sur corpus dédié ; les restrictions d'outils ne prouvent pas une immunité du modèle.
 
+## 7. Réactions et interopérabilité — 0.3
+
+- [x] Prédiction depuis un rapport brut, sources, objections, pistes et abstention.
+- [x] Préférences validées et mémoire bornée ; contexte explicite filtré par portée projet.
+- [x] Mode générique sans accès à la mémoire personnelle.
+- [x] Appel local et pont préparation → modèle hôte → validation.
+- [x] MCP stdio en lecture seule et CLI de préparation, prédiction, gel et évaluation.
+- [x] Prédictions figées, réponses humaines séparées, comparaisons appariées et cas en attente non notés.
+- [x] Premier pilote via des agents hôtes distincts ; défaut de mélange de projets conservé et corrigé par filtrage explicite.
+- [ ] Accord avec les réactions réelles de l'utilisateur sur plusieurs cas tenus à l'écart de l'apprentissage.
+- [ ] Isolation chronologique automatique et sélection exhaustive du corpus personnel.
+- [ ] Connexion distante installée dans ChatGPT ; l'usage actuel passe par le processus local de l'hôte.
+
 ## Dépendances réelles pour la suite
 
-Un modèle local accessible est nécessaire pour valider la génération. Des conversations autorisées et des cas futurs annotés sont nécessaires pour mesurer la fidélité. Le matériel cible est nécessaire pour certifier ses runtimes. Le dépôt public contient uniquement le moteur et des données synthétiques.
+Un modèle local accessible est nécessaire pour valider la génération sur les appareils de l'utilisateur. Le pont peut aussi utiliser le modèle de l'hôte. Des conversations autorisées et des cas annotés restent nécessaires pour mesurer la fidélité. Le matériel cible est nécessaire pour certifier ses runtimes. Le dépôt public contient uniquement le moteur, ses tests et des exemples synthétiques.
 

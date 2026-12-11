@@ -59,3 +59,15 @@ Construction locale de la wheel et installation isolée vérifiées. Le workflow
 - Pas de chiffrement de base, d'application Android native ni de planification de veille permanente.
 
 Les mesures réelles suivantes devront utiliser un modèle identifié, des décisions tenues hors apprentissage et le matériel cible explicitement indiqué. Les critères logiciels ne remplacent pas cette évaluation.
+
+## Ajout 0.3 — réactions et MCP, 11 décembre 2026
+
+Commande réellement exécutée : `python -m unittest discover`.
+
+Résultat Linux/Python 3.12 : **186 tests, zéro échec**, dont 59 nouveaux tests : 24 pour la préparation/validation des réactions, 15 pour MCP, 18 pour le gel et l'évaluation, 2 pour les commandes entre processus. Ces tests restent synthétiques. La CI du commit publié donne séparément les résultats Windows et Python 3.10.
+
+Un client en sous-processus a également utilisé le vrai canal MCP stdio pour préparer deux requêtes sur le même rapport privé : une générique et une personnalisée. Deux agents hôtes distincts, sans historique de la conversation parente, ont produit des réponses JSON avec un modèle réel. Le canal MCP a validé leurs structures et leurs références ; les deux prédictions ont été figées avant révélation de la réponse humaine. L'identifiant exact du modèle hôte n'est pas exposé par cet environnement : cette limite est enregistrée, aucun benchmark de modèle déterminé n'est revendiqué.
+
+Le premier pilote a révélé un défaut : une information matérielle d'un autre projet, fournie sans portée, a contaminé la réponse personnalisée. La sortie initiale est conservée. Le champ facultatif `context.scope` filtre désormais les contextes selon le projet demandé ; un test de régression vérifie cette exclusion. Un nouvel appel du modèle après correction constitue un **retest de développement**, pas un échantillon indépendant pour calculer un progrès de fidélité.
+
+La vraie réaction à ce rapport n'a pas encore été fournie. Le cas reste en attente, sans accord exact ni score sémantique. Les résultats personnels et leurs sources restent hors du dépôt public. L'existence du canal MCP local ne prouve pas qu'un connecteur distant soit installé dans ChatGPT.
