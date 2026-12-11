@@ -87,6 +87,11 @@ def parser():
     a.add_argument("--scope"); a.add_argument("--reason", default="")
     a = sub.add_parser("profile", help="Show explicitly confirmed preferences")
     a.add_argument("--scope", default="global")
+    a = sub.add_parser("interview", help="Audit decision preferences and suggest questions")
+    a.add_argument("--scope", default="global"); a.add_argument("--limit", type=int, default=3)
+    a = sub.add_parser("interview-answer", help="Propose an explicit answer for later review")
+    a.add_argument("dimension"); a.add_argument("reply"); a.add_argument("--source", required=True)
+    a.add_argument("--scope", default="global")
     a = sub.add_parser("goal", help="Manage explicitly confirmed project objectives locally")
     goals = a.add_subparsers(dest="goal_command", required=True)
     for action in ("set", "show", "clear"):
@@ -237,6 +242,12 @@ def main(argv=None):
                     result = store.review_observation(args.id, args.accept, scope=args.scope or found["scope"], reason=args.reason)
                 elif args.command == "profile":
                     result = store.profile(args.scope)
+                elif args.command == "interview":
+                    from .interview import audit_profile
+                    result = audit_profile(store, args.scope, args.limit)
+                elif args.command == "interview-answer":
+                    from .interview import propose_answer
+                    result = propose_answer(store, args.dimension, args.reply, args.source, args.scope)
                 elif args.command == "goal":
                     from .goals import require_project_scope
                     require_project_scope(args.scope)

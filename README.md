@@ -145,3 +145,16 @@ python -m evergost --db private/me.sqlite goal clear --scope project:search
 Le fichier exemple est synthétique. Le setter est local et explicite, non disponible comme outil MCP d'écriture. La lecture MCP `evergost_prepare_reaction` inclut le brief lorsqu'il existe ; le mode générique ne le lit pas. Une nouvelle confirmation remplace le brief actif et les anciennes prédictions demeurent des archives indépendantes. Les runs figent la révision au départ ; une modification déclenche REVISE plutôt que de reprendre un ancien plan sous un autre objectif. L'effacement du brief supprime les checkpoints par prudence, mais pas les backups ni les fichiers externes déjà exportés. Les objectifs ne sont pas des autorisations, et citer leur preuve ne démontre ni l'alignement sémantique ni la fidélité personnelle. La sélection du projet et la confirmation du brief restent explicites. Aucun corpus personnel dans ce dépôt public.
 
 Voir [les sources et le protocole d'évaluation](docs/GOAL_MEMORY_RESEARCH.md).
+
+## Audit de profil et entretien (0.3.2)
+
+```bash
+python -m evergost --db private/me.sqlite interview --limit 3
+python -m evergost --db private/me.sqlite interview-answer next_move 'Mon arbitrage explicite' --source local:user-answer
+python -m evergost --db private/me.sqlite observations --status proposed
+python -m evergost --db private/me.sqlite review 1 --accept
+```
+
+Douze dimensions de décision et de travail sont couvertes par des questions de situation. L'outil MCP read-only `evergost_profile_audit` peut proposer les prochaines questions. Un signal adjacent (ex. vérifier les preuves) ne résout pas une dimension différente (ex. arbitrer qualité/temps). Une réponse explicite reste proposée jusqu'à revue ; les questions en attente de revue ne sont pas répétées. Le nombre de dimensions documentées ne mesure pas une personnalité, une fidélité ou une confiance psychométrique. Les questions sont des gabarits déterministes, pas un LLM entraîné ; leur ordre est un choix de conception à évaluer. Aucun profil clinique ni donnée personnelle n'est fourni dans le dépôt public.
+
+Sources : https://arxiv.org/abs/2510.12015 (elicitation par questions successives) ; https://arxiv.org/abs/2510.17132 (préférences latentes) ; https://arxiv.org/abs/2610.30485 (mémoire des préférences d'interaction et contexte). Les résultats de ces publications ne sont pas reproduits par cette version.

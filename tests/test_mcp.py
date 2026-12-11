@@ -90,7 +90,7 @@ class MCPTests(unittest.TestCase):
         self.assertEqual([row["id"] for row in replies], [1, 2, 3, 4, 5])
         self.assertEqual(replies[0]["result"]["protocolVersion"], "2025-11-25")
         tools = replies[1]["result"]["tools"]
-        self.assertEqual(len(tools), 5)
+        self.assertEqual(len(tools), 6)
         self.assertTrue(all(item["annotations"]["readOnlyHint"] for item in tools))
         profile = replies[2]["result"]["structuredContent"]
         self.assertEqual(profile["preferences"][0]["rule"], "verify_evidence")
