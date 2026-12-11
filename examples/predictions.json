@@ -1,0 +1,5 @@
+[
+  {"id":"one","rules":["reduce_verbosity"]},
+  {"id":"two","rules":["verify_evidence"]},
+  {"id":"three","rules":[]}
+]

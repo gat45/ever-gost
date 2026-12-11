@@ -1,0 +1,197 @@
+"""Command line for importing, reviewing, researching and evaluating locally."""
+
+import argparse
+import json
+import os
+import sqlite3
+import sys
+from pathlib import Path
+
+from . import __version__
+from .analysis import analyze
+from .evaluation import (chronological_split, compare_predictions, export_dpo_preferences,
+                         load_cases, score_predictions)
+from .importers import import_markdown, load_conversations
+from .llm import LocalLLM, ModelError
+from .memory import Store
+from .sources import discovery_urls
+from .workflow import Runner
+
+
+def _json_file(path):
+    with Path(path).open("rb") as stream:
+        raw = stream.read(20 * 1024 * 1024 + 1)
+    if len(raw) > 20 * 1024 * 1024:
+        raise ValueError("JSON file exceeds 20 MiB")
+    return json.loads(raw.decode("utf-8-sig"))
+
+
+def _output(value):
+    print(json.dumps(value, ensure_ascii=False, indent=2))
+
+
+def _write_private(path, value):
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    # Refuse accidental overwrite of an existing dataset or database.
+    with target.open("x", encoding="utf-8") as stream:
+        target.chmod(0o600)
+        json.dump(value, stream, ensure_ascii=False, indent=2)
+        stream.write("\n")
+
+
+def _model_options(parser):
+    parser.add_argument("--base-url", default=os.environ.get("EVERGOST_BASE_URL", "http://127.0.0.1:8080/v1"))
+    parser.add_argument("--model", default=os.environ.get("EVERGOST_MODEL", "local"))
+    parser.add_argument("--timeout", type=float, default=30)
+    parser.add_argument("--max-tokens", type=int, default=2048)
+
+
+def _model(args):
+    return LocalLLM(base_url=args.base_url, model=args.model, timeout=args.timeout, max_tokens=args.max_tokens)
+
+
+def parser():
+    p = argparse.ArgumentParser(description="Ever-Gost: personal research with traceable memory")
+    p.add_argument("--version", action="version", version=__version__)
+    p.add_argument("--db", default=os.environ.get("EVERGOST_DB", str(Path.home() / ".ever-gost.sqlite")))
+    sub = p.add_subparsers(dest="command", required=True)
+    sub.add_parser("init", help="Initialize the local database and show counts")
+    sub.add_parser("migrate-legacy", help="Import prototype tables as memories and unconfirmed proposals")
+    a = sub.add_parser("import", help="Import conversations and propose preferences")
+    a.add_argument("file"); a.add_argument("--format", default="auto", choices=("auto", "json", "jsonl", "chatgpt"))
+    a.add_argument("--no-analyze", action="store_true"); a.add_argument("--semantic", action="store_true")
+    _model_options(a)
+    a = sub.add_parser("import-markdown", help="Import a local memellm corpus with provenance")
+    a.add_argument("path")
+    a = sub.add_parser("import-memellm", help="Import a memellm schema-1 snapshot")
+    a.add_argument("file")
+    a = sub.add_parser("observations", help="Inspect proposed, accepted or rejected corrections")
+    a.add_argument("--status", choices=("proposed", "accepted", "rejected"))
+    a = sub.add_parser("observe", help="Record one explicit preference proposal")
+    for field in ("rule", "context", "correction", "source"):
+        a.add_argument("--" + field, required=True)
+    a.add_argument("--scope", default="global"); a.add_argument("--polarity", choices=("support", "oppose"), default="support")
+    a = sub.add_parser("review", help="Accept or reject an extracted preference")
+    a.add_argument("id", type=int)
+    choice = a.add_mutually_exclusive_group(required=True)
+    choice.add_argument("--accept", action="store_true"); choice.add_argument("--reject", action="store_true")
+    a.add_argument("--scope"); a.add_argument("--reason", default="")
+    a = sub.add_parser("profile", help="Show explicitly confirmed preferences")
+    a.add_argument("--scope", default="global")
+    a = sub.add_parser("remember", help="Add a memory with its source")
+    a.add_argument("text"); a.add_argument("--source", required=True)
+    a.add_argument("--scope", default="global"); a.add_argument("--kind", default="episodic")
+    a.add_argument("--status", default="observed")
+    a = sub.add_parser("recall"); a.add_argument("query"); a.add_argument("--scope", default="global")
+    a.add_argument("--limit", type=int, default=5)
+    a = sub.add_parser("forget", help="Delete memory and invalidate derived research checkpoints")
+    choice = a.add_mutually_exclusive_group(required=True)
+    choice.add_argument("--memory", type=int); choice.add_argument("--conversation")
+    a = sub.add_parser("run", help="Start bounded research with a local model")
+    a.add_argument("task"); a.add_argument("--scope", default="global")
+    a.add_argument("--source", action="append", default=[])
+    a.add_argument("--discover", action="store_true", help="Search arXiv, GitHub and Hugging Face")
+    a.add_argument("--offline", action="store_true", help="Prepare a preview without model or network")
+    a.add_argument("--max-calls", type=int, default=7); _model_options(a)
+    a = sub.add_parser("resume"); a.add_argument("id"); a.add_argument("--extra-calls", type=int, default=0)
+    _model_options(a)
+    a = sub.add_parser("cancel"); a.add_argument("id")
+    a = sub.add_parser("runs"); a.add_argument("--id")
+    a = sub.add_parser("backup"); a.add_argument("path")
+    sub.add_parser("purge", help="Delete ALL local personal records and compact the database; backups are separate")
+    a = sub.add_parser("evaluate"); a.add_argument("cases"); a.add_argument("predictions"); a.add_argument("--generic")
+    a = sub.add_parser("split"); a.add_argument("cases")
+    a.add_argument("--train", required=True); a.add_argument("--test", required=True)
+    a.add_argument("--fraction", type=float, default=.7)
+    a = sub.add_parser("dpo-export"); a.add_argument("file"); a.add_argument("output")
+    a = sub.add_parser("serve", help="Serve a local web interface and authenticated API")
+    a.add_argument("--port", type=int, default=8787); _model_options(a)
+    return p
+
+
+def main(argv=None):
+    args = parser().parse_args(argv)
+    try:
+        if args.command == "evaluate":
+            cases, predictions = load_cases(args.cases), _json_file(args.predictions)
+            result = compare_predictions(cases, _json_file(args.generic), predictions) if args.generic else score_predictions(cases, predictions)
+        elif args.command == "split":
+            train, test = chronological_split(load_cases(args.cases), args.fraction)
+            if Path(args.train).resolve() == Path(args.test).resolve():
+                raise ValueError("Training and test outputs must be different files")
+            if Path(args.train).exists() or Path(args.test).exists():
+                raise ValueError("Split output already exists")
+            _write_private(args.train, train); _write_private(args.test, test)
+            result = {"train_count": len(train), "test_count": len(test), "note": "Groups kept apart; no model has been evaluated yet."}
+        elif args.command == "dpo-export":
+            result = export_dpo_preferences(_json_file(args.file), args.output)
+        elif args.command == "serve":
+            from .service import serve
+            serve(args.db, args.port, _model(args))
+            return 0
+        else:
+            with Store(args.db) as store:
+                if args.command == "init":
+                    result = {"version": __version__, "counts": store.stats()}
+                elif args.command == "migrate-legacy":
+                    from .legacy import migrate
+                    result = migrate(store)
+                elif args.command == "import":
+                    conversations = load_conversations(args.file, format=args.format)
+                    result = {"conversations": [], "proposed_observations": 0, "analysis_mode": "semantic" if args.semantic else "heuristic"}
+                    llm = _model(args) if args.semantic else None
+                    for conversation in conversations:
+                        result["conversations"].append(store.import_conversation(conversation))
+                        if not args.no_analyze:
+                            result["proposed_observations"] += len(store.add_observations(analyze(conversation, llm=llm)))
+                elif args.command == "import-markdown":
+                    result = import_markdown(store, args.path)
+                elif args.command == "import-memellm":
+                    from .importers import import_memellm_snapshot
+                    result = import_memellm_snapshot(store, args.file)
+                elif args.command == "observations":
+                    result = store.observations(args.status)
+                elif args.command == "observe":
+                    observation = {key: getattr(args, key) for key in ("rule", "context", "correction", "source", "scope", "polarity")}
+                    result = {"ids": store.add_observations([observation]), "status": "proposed"}
+                elif args.command == "review":
+                    found = next((o for o in store.observations() if o["id"] == args.id), None)
+                    if found is None:
+                        raise ValueError("Unknown observation")
+                    result = store.review_observation(args.id, args.accept, scope=args.scope or found["scope"], reason=args.reason)
+                elif args.command == "profile":
+                    result = store.profile(args.scope)
+                elif args.command == "remember":
+                    result = {"id": store.add_memory(args.text, args.source, args.kind, args.scope, args.status)}
+                elif args.command == "recall":
+                    result = store.recall(args.query, args.scope, args.limit)
+                elif args.command == "forget":
+                    result = store.forget_conversation(args.conversation) if args.conversation else {"deleted": store.forget_memory(args.memory)}
+                elif args.command == "run":
+                    urls = args.source + (discovery_urls(args.task) if args.discover else [])
+                    result = Runner(store, None if args.offline else _model(args)).start(args.task, args.scope, urls, args.max_calls, args.offline)
+                elif args.command == "resume":
+                    result = Runner(store, _model(args)).resume(args.id, args.extra_calls)
+                elif args.command == "cancel":
+                    result = Runner(store).cancel(args.id)
+                elif args.command == "runs":
+                    runner = Runner(store)
+                    result = runner.report(args.id) if args.id else runner.list()
+                elif args.command == "backup":
+                    store.backup(args.path); result = {"backup": str(Path(args.path).resolve())}
+                elif args.command == "purge":
+                    result = store.purge()
+        _output(result)
+        if isinstance(result, dict) and result.get("state") in ("waiting_model", "budget_exhausted"):
+            return 3
+        if isinstance(result, dict) and result.get("state") == "needs_review":
+            return 4
+        return 0
+    except (ValueError, OSError, sqlite3.Error, ModelError) as exc:
+        print(json.dumps({"error": str(exc)}, ensure_ascii=False), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

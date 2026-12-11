@@ -1,0 +1,11 @@
+{
+  "id": "synthetic-research-example",
+  "title": "Synthetic example, no personal data",
+  "messages": [
+    {"id": "a1", "role": "assistant", "content": "Une hypothèse paraît plausible."},
+    {"id": "u1", "role": "user", "content": "Vérifie les sources et creuse."},
+    {"id": "a2", "role": "assistant", "content": "Je prépare une explication détaillée."},
+    {"id": "u2", "role": "user", "content": "Pour cette réponse, sois bref."},
+    {"id": "u3", "role": "user", "content": "Stop."}
+  ]
+}

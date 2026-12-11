@@ -1,0 +1,5 @@
+[
+  {"id":"one","group_id":"session-1","created_at":"2026-01-01T10:00:00Z","task":"Give a short response","expected_rules":["reduce_verbosity"]},
+  {"id":"two","group_id":"session-2","created_at":"2026-01-02T10:00:00Z","task":"Verify the evidence","expected_rules":["verify_evidence"]},
+  {"id":"three","group_id":"session-3","created_at":"2026-01-03T10:00:00Z","task":"Recover the project history","expected_rules":["recover_context"]}
+]
