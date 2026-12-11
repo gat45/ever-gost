@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "description": "Generic evidence-first research reaction policy; not a trained personal profile. Read-only suggestions.",
+  "rules": [
+    {
+      "id": "stop",
+      "when": [
+        "stop_requested"
+      ],
+      "reaction": "STOP",
+      "next": "Stop the current task; preserve state."
+    },
+    {
+      "id": "scope",
+      "when": [
+        "wrong_target"
+      ],
+      "reaction": "REVISE",
+      "next": "Restore the requested target and repeat relevant validation."
+    },
+    {
+      "id": "proof",
+      "when": [
+        "prediction_as_measurement"
+      ],
+      "reaction": "REVISE",
+      "next": "Separate predictions from observations; require reproducible evidence."
+    },
+    {
+      "id": "context",
+      "when": [
+        "prior_work_ignored"
+      ],
+      "reaction": "REVISE",
+      "next": "Retrieve prior decisions and compare before changing the plan."
+    },
+    {
+      "id": "execution",
+      "when": [
+        "authorized_work_not_done"
+      ],
+      "reaction": "REVISE",
+      "next": "Perform the authorized work or state the concrete blocker."
+    },
+    {
+      "id": "quality",
+      "when": [
+        "quality_unmeasured"
+      ],
+      "reaction": "REVISE",
+      "next": "Measure quality against a fixed baseline before selecting an optimization."
+    },
+    {
+      "id": "sources",
+      "when": [
+        "single_source_uncertain"
+      ],
+      "reaction": "REVISE",
+      "next": "Cross-check independent primary sources."
+    },
+    {
+      "id": "verbosity",
+      "when": [
+        "verbosity_rejected"
+      ],
+      "reaction": "REVISE",
+      "next": "Answer the immediate question concisely."
+    }
+  ],
+  "fallback": {
+    "reaction": "ABSTAIN",
+    "next": "Insufficient evidence to predict a reaction."
+  }
+}
