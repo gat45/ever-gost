@@ -121,6 +121,15 @@ def parser():
     a.add_argument("--outcome", required=True, choices=("useful", "mixed", "failed", "unresolved"))
     a = sub.add_parser("lessons", help="Inspect relevant strategy feedback locally")
     a.add_argument("query"); a.add_argument("--scope", default="global"); a.add_argument("--limit", type=int, default=3)
+    a = sub.add_parser("associate", help="Inspect local vector and associative recall")
+    a.add_argument("query"); a.add_argument("--scope", default="global"); a.add_argument("--limit", type=int, default=5)
+    a = sub.add_parser("transfer", help="Approve an abstract method for reuse across projects")
+    a.add_argument("--scope", required=True)
+    for field in ("method", "applicability", "limitations", "source"):
+        a.add_argument("--" + field, required=True)
+    a.add_argument("--tag", action="append", required=True)
+    a = sub.add_parser("transfers", help="Inspect relevant cross-project methods")
+    a.add_argument("query"); a.add_argument("--scope", required=True)
     a = sub.add_parser("remember", help="Add a memory with its source")
     a.add_argument("text"); a.add_argument("--source", required=True)
     a.add_argument("--scope", default="global"); a.add_argument("--kind", default="episodic")
@@ -289,6 +298,15 @@ def main(argv=None):
                 elif args.command == "lessons":
                     from .learning import relevant_feedback
                     result = relevant_feedback(store, args.query, args.scope, args.limit)
+                elif args.command == "associate":
+                    from .associative import associative_recall
+                    result = associative_recall(store, args.query, args.scope, args.limit)
+                elif args.command == "transfer":
+                    from .transfer import approve_transfer
+                    result = approve_transfer(store, scope=args.scope, method=args.method, applicability=args.applicability, limitations=args.limitations, tags=args.tag, source=args.source)
+                elif args.command == "transfers":
+                    from .transfer import transferable_methods
+                    result = transferable_methods(store, args.query, args.scope)
                 elif args.command == "remember":
                     result = {"id": store.add_memory(args.text, args.source, args.kind, args.scope, args.status)}
                 elif args.command == "recall":

@@ -3,6 +3,8 @@ import json
 
 from .goals import bounded_text, canonical, is_project_scope
 from .memory import _tokens
+from .associative import associative_recall
+from .transfer import transferable_methods
 
 KIND = "strategy_feedback"
 STATUS = "user_feedback"
@@ -66,6 +68,9 @@ def relevant_feedback(store, query, scope="global", limit=3):
 def research_memory(store, query, scope, limit=5):
     """Reserve bounded context for feedback, without duplicating ordinary recall."""
     lessons = relevant_feedback(store, query, scope, min(3, limit))
-    ordinary = [row for row in store.recall(query, scope, limit=limit)
-                if row["kind"] != KIND]
-    return (lessons + ordinary)[:limit]
+    transfers = transferable_methods(store, query, scope, limit=1) if limit > 1 else []
+    # Keep a slot for ordinary evidence rather than letting lessons crowd it out.
+    if transfers and len(lessons) >= limit - 1:
+        lessons = lessons[:max(0, limit-2)]
+    ordinary = associative_recall(store, query, scope, limit=limit)
+    return (lessons + transfers + ordinary)[:limit]

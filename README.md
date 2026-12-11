@@ -55,6 +55,10 @@ recherches ultérieures, sans modifier les poids du modèle ni devenir des règl
 universelles. Le formulaire de retour est également accessible depuis les recherches
 locales enregistrées. Voir [le guide d’apprentissage](docs/LEARNING.md).
 
+La recherche exploite également des vecteurs lexicaux locaux, des associations
+et des méthodes explicitement partagées entre projets. Pour activer des embeddings
+sémantiques, voir [le guide de mémoire associative](docs/ASSOCIATIVE_MEMORY.md).
+
 ## Vérifier et corriger le profil
 
 ```bash
