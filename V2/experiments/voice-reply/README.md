@@ -30,7 +30,7 @@ Exécuter depuis la racine :
 node V2/experiments/voice-reply/test.cjs
 ```
 
-[Journal des 23 contrôles du banc V8](RESULTS.txt). Le lancement avec Node, les modèles audio, l’ASR en conditions réelles et le TTS n’ont pas été testés lors de cette livraison.
+[Journal des 39 contrôles du banc V8](RESULTS.txt). Le lancement avec Node, les modèles audio, l’ASR en conditions réelles et le TTS n’ont pas été testés lors de cette livraison.
 
 ## Prochain test qui tranche
 
@@ -38,3 +38,18 @@ node V2/experiments/voice-reply/test.cjs
 2. Mélanger perches connues, formulations nouvelles, citations dans une vraie question, mauvaise transcription, reprise de parole, banal « oui » et sujets sérieux. Annoter la vraie fin du tour avant le test.
 3. Mesurer fin du tour → premier son audible, compte des coupures et faux départs, réussite au bon endroit, silence quand il faut, et jugement à l’aveugle de l’utilisatrice. Aucune cible universelle de latence présumée.
 4. Si le choix de fin de tour échoue en français, comparer Pipecat et LiveKit en observation sans changer la parole produite. Ne pas entraîner un modèle de personnalité avant d’isoler ce problème.
+
+## Extension : reconnaître avant de répliquer
+
+[Catchphrase (Sweed et Shahaf, 2021)](https://aclanthology.org/2021.acl-short.1/) détecte des références culturelles reformulées dans du texte. [CB-Whisper (2024)](https://aclanthology.org/2024.lrec-main.262/) montre l’intérêt d'un vocabulaire ciblé pour récupérer des noms en reconnaissance vocale, sur anglais et chinois, pas le français. [Nema et al., Interspeech 2026](https://www.isca-archive.org/interspeech_2026/nema26_interspeech.html) rapproche les noms transcrits par plusieurs vues, notamment phonétique et sémantique. Ces travaux inspirent les étapes ; aucun de leurs modèles n’est intégré ici.
+
+- `public-catalog.json` : huit références publiques, sources et quelques amorces, sans données personnelles et sans copie de sketch. Une source identifie l’œuvre ou l’émission ; elle ne certifie pas chaque variante de prononciation ou de formulation.
+- `public-preset.cjs` charge cet index avant le premier tour. Les titres et variantes identifiés orientent une réponse originale ; ils ne sont pas eux-mêmes des ordres de prononcer une citation. Les ressemblances par trigrammes sont des suggestions, jamais une preuve.
+- Une réponse directe exige une perche et une réponse approuvées dans `cues` : alias explicites sourcés, aucune collision et alternatives ASR concordantes si disponibles. Le test d’URL vérifie une forme HTTPS, pas la fiabilité du site. La provenance reste à relire avant ajout.
+- Pour élargir le fonds, chercher et sourcer hors de la boucle orale, valider explicitement les perches et réponses, puis reconstruire l’index. Aucune recherche réseau ni conservation de conversation à l’exécution.
+- Ce banc ne raccorde pas encore ASR, TTS, recherche Web automatique, Pipecat ou LiveKit. Mesurer rappel des références, attribution erronée, faux déclenchements et délai réel sur des voix françaises réservées avant d'étendre l'index. Le gain de couverture et la latence ne sont pas estimés.
+
+```sh
+node V2/experiments/voice-reply/test.cjs
+node V2/experiments/voice-reply/test-references.cjs
+```

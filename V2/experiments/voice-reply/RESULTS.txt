@@ -1,5 +1,5 @@
-Exécution des deux sources ci-jointes dans V8, avec require local simulé.
-Pas de lancement Node ni ASR/TTS ou appel réel.
+Exécution des sources exactes dans V8, avec require local simulé.
+23 contrôles d'origine et 16 contrôles de références, soit 39/39. Pas de test oral ni de mesure de latence.
 PASS exact
 PASS no filler
 PASS partial
@@ -24,3 +24,20 @@ PASS normal turn stays normal
 PASS none after confirmation missing
 PASS new session independent
 23/23
+PASS alias validé
+PASS alias douteux
+PASS source exigée pour un alias
+PASS source non HTTPS rejetée
+PASS collision entre références
+PASS ASR alternatives concordantes
+PASS ASR alternatives contradictoires
+PASS ASR alternative inconnue
+PASS ASR invalides
+PASS faute non cataloguée en suggestion seulement
+PASS phrase trop courte sans suggestion
+PASS citation en question hors humour
+PASS mode normal même pour un alias
+PASS titre public identifié sans réponse imposée
+PASS titre public en question normale
+PASS nom incomplet reste suggestion
+16/16
