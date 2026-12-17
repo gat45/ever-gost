@@ -1,0 +1,22 @@
+test_discourse_vs_commands (test_contrasts.TestContrasts.test_discourse_vs_commands) ... ok
+test_prompt_bridge (test_contrasts.TestContrasts.test_prompt_bridge) ... ok
+test_shared_words_different_context (test_contrasts.TestContrasts.test_shared_words_different_context) ... ok
+test_default_does_not_read_profile (test_evergost_bridge.BridgeTests.test_default_does_not_read_profile) ... ok
+test_generic_forecast_separate (test_evergost_bridge.BridgeTests.test_generic_forecast_separate) ... ok
+test_opt_in_required (test_evergost_bridge.BridgeTests.test_opt_in_required) ... ok
+test_personal_forecast_opt_in_and_read_only (test_evergost_bridge.BridgeTests.test_personal_forecast_opt_in_and_read_only) ... ok
+test_stop_suppresses_forecast_and_assistant (test_evergost_bridge.BridgeTests.test_stop_suppresses_forecast_and_assistant) ... ok
+test_corpus (test_persona.TestPersona.test_corpus) ... ok
+test_determinism (test_persona.TestPersona.test_determinism) ... ok
+test_fixed_cases (test_persona.TestPersona.test_fixed_cases) ... ok
+test_invalid_inputs (test_persona.TestPersona.test_invalid_inputs) ... ok
+test_no_direct_action (test_persona.TestPersona.test_no_direct_action) ... ok
+test_no_examples_for_facts_and_pause (test_persona.TestPersona.test_no_examples_for_facts_and_pause) ... ok
+test_state_and_boundaries (test_persona.TestPersona.test_state_and_boundaries) ... ok
+test_variety (test_persona.TestPersona.test_variety) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.044s
+
+OK
+FIXTURES: {'tour_vocal': 8, 'taquinerie_et_critique': 8, 'jeu_et_reparation': 8, 'faits_et_verification': 8, 'culture_et_familiarite': 8, 'autonomie_et_intention': 8}

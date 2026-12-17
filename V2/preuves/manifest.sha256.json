@@ -1,0 +1,110 @@
+{
+  "version": "2.0.0",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 2524,
+      "sha256": "6b45a7e1a7e629dc77b5f0d91a94b6a1ed191b957a51accb3e8bcf1680afe460"
+    },
+    {
+      "path": "SECOND_DEGRE_PRATIQUE.md",
+      "bytes": 3741,
+      "sha256": "58d3a3d5154839d16e8c0ea7d3a4e3626c18c0cb195ec74f5d1fdf006232d2f6"
+    },
+    {
+      "path": "SOUL_SKYORBE.md",
+      "bytes": 3362,
+      "sha256": "d6603a55cf0ed92c2ece839a96e3cf7d90b6d2ed81ca9954ca2c8877ca6e5364"
+    },
+    {
+      "path": "VALIDATION.md",
+      "bytes": 1243,
+      "sha256": "41af8e87dbff5b4dd0ec9a712734d835b3af2d3f4c3793a0603d55a1c4177e51"
+    },
+    {
+      "path": "__init__.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "corpus/repliques.jsonl",
+      "bytes": 31241,
+      "sha256": "30edc883e5094741d5605eb7eb547bf0c184a77c27815267412fde4239e64a2d"
+    },
+    {
+      "path": "corpus/repliques.tsv",
+      "bytes": 13741,
+      "sha256": "1e460808075ead8b1c6a5dcb4203b850d41121a0e091c0715441cfb92d7ce81e"
+    },
+    {
+      "path": "docs/architecture.md",
+      "bytes": 1006,
+      "sha256": "d00fec24db94e515271a6abf37d073cb85f749a1b2a6955fbce437138f5282d3"
+    },
+    {
+      "path": "docs/biais-et-relations.md",
+      "bytes": 906,
+      "sha256": "ec563a7d1184a1c0a37cb236c171df0b34d88ef543734c61125f9ff60267ef67"
+    },
+    {
+      "path": "docs/culture-et-glossaire.md",
+      "bytes": 1346,
+      "sha256": "2fd3cfea7fb0adb0fe77d3bf8c87d776dffc33f6646f595c7636a8fccee80021"
+    },
+    {
+      "path": "docs/voix-et-reactivite.md",
+      "bytes": 988,
+      "sha256": "6e2e024b4fc49472926e26d0c31b91e4d05155e92d2c8a75605d3f8103c636fd"
+    },
+    {
+      "path": "preuves/evergost-regression.log",
+      "bytes": 6462,
+      "sha256": "f6d8f0059afabb325ca7b704288ea9bcfaeef488c806a445ad85971ab3b316cb"
+    },
+    {
+      "path": "preuves/v2-tests.log",
+      "bytes": 1704,
+      "sha256": "5da2aff1e7fb188ec078b9a7ae3d41cbf4f272b074bf449133c73fbf24c068b6"
+    },
+    {
+      "path": "runtime/__init__.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "runtime/evergost_bridge.py",
+      "bytes": 2114,
+      "sha256": "5be5aa630873bc99593bd95261891ca0ce9ff21a1cd9d2a4569803db09e42bf1"
+    },
+    {
+      "path": "runtime/persona.py",
+      "bytes": 14043,
+      "sha256": "f9aa786582e3c6aa1ef600e9cdd506ea2f3a928d3eeb0bf465107c085a94e994"
+    },
+    {
+      "path": "tests/build_eval.py",
+      "bytes": 3735,
+      "sha256": "621c8ddabeca9d8c3bdf8fecdbce3a69a8e278ad7d6b775c9144555a58c9e088"
+    },
+    {
+      "path": "tests/eval_dialogues.jsonl",
+      "bytes": 7456,
+      "sha256": "6c3428c937c41f6fb3b8fcf89fa02079654bd58c9edf103d73558987fbdac7e2"
+    },
+    {
+      "path": "tests/test_contrasts.py",
+      "bytes": 2213,
+      "sha256": "10570d69be54df670b65cb48604ff7c01538d5fd7c034278f01afa32b866d5b3"
+    },
+    {
+      "path": "tests/test_evergost_bridge.py",
+      "bytes": 2676,
+      "sha256": "1200f8154a19d50fcee922a25dc7dae42e2de204148ecafdb7f0a399b56a1b81"
+    },
+    {
+      "path": "tests/test_persona.py",
+      "bytes": 3842,
+      "sha256": "7610b9e5920ee64620e9bbe812aa90e5361e9ba4f4f2016873b41e18d27a33a9"
+    }
+  ]
+}

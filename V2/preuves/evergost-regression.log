@@ -1,0 +1,48 @@
+test_backup_and_restore_without_overwrite (tests.test_memory.MemoryTests.test_backup_and_restore_without_overwrite) ... ok
+test_branch_replacement_removes_old_derived_preference (tests.test_memory.MemoryTests.test_branch_replacement_removes_old_derived_preference) ... ok
+test_claimed_accepted_input_remains_proposed (tests.test_memory.MemoryTests.test_claimed_accepted_input_remains_proposed) ... ok
+test_confirmed_opposition_overrides_global_only_in_same_scope (tests.test_memory.MemoryTests.test_confirmed_opposition_overrides_global_only_in_same_scope) ... ok
+test_duplicate_observation_does_not_inflate_evidence (tests.test_memory.MemoryTests.test_duplicate_observation_does_not_inflate_evidence) ... ok
+test_editing_assistant_context_invalidates_derived_observations (tests.test_memory.MemoryTests.test_editing_assistant_context_invalidates_derived_observations) ... ok
+test_explicit_approval_enables_one_provenanced_preference (tests.test_memory.MemoryTests.test_explicit_approval_enables_one_provenanced_preference) ... ok
+test_forget_conversation_erases_feedback_and_derived_runs (tests.test_memory.MemoryTests.test_forget_conversation_erases_feedback_and_derived_runs) ... ok
+test_import_only_user_statements_are_retrievable_facts (tests.test_memory.MemoryTests.test_import_only_user_statements_are_retrievable_facts) ... ok
+test_invalid_conversation_is_atomic (tests.test_memory.MemoryTests.test_invalid_conversation_is_atomic) ... ok
+test_invalid_review_is_rejected (tests.test_memory.MemoryTests.test_invalid_review_is_rejected) ... ok
+test_latest_opinion_wins_and_rejection_can_revoke_its_evidence (tests.test_memory.MemoryTests.test_latest_opinion_wins_and_rejection_can_revoke_its_evidence) ... ok
+test_legacy_tables_preserved_but_never_confirmed_automatically (tests.test_memory.MemoryTests.test_legacy_tables_preserved_but_never_confirmed_automatically) ... ok
+test_observation_batch_rollback (tests.test_memory.MemoryTests.test_observation_batch_rollback) ... ok
+test_persistent_deduplicated_memory_with_provenance (tests.test_memory.MemoryTests.test_persistent_deduplicated_memory_with_provenance) ... ok
+test_purge_removes_legacy_and_new_data (tests.test_memory.MemoryTests.test_purge_removes_legacy_and_new_data) ... ok
+test_recall_scope_isolation_and_limit_validation (tests.test_memory.MemoryTests.test_recall_scope_isolation_and_limit_validation) ... ok
+test_rejecting_inference_is_not_confirming_opposite_preference (tests.test_memory.MemoryTests.test_rejecting_inference_is_not_confirming_opposite_preference) ... ok
+test_review_preserves_temporary_scope_unless_explicitly_promoted (tests.test_memory.MemoryTests.test_review_preserves_temporary_scope_unless_explicitly_promoted) ... ok
+test_abstention_cannot_hide_a_prediction_or_missing_reason (tests.test_reactions.ReactionTests.test_abstention_cannot_hide_a_prediction_or_missing_reason) ... ok
+test_abstention_is_required_without_personal_evidence (tests.test_reactions.ReactionTests.test_abstention_is_required_without_personal_evidence) ... ok
+test_all_context_records_are_validated_even_if_out_of_scope (tests.test_reactions.ReactionTests.test_all_context_records_are_validated_even_if_out_of_scope) ... ok
+test_bounded_utf8_inputs_are_not_silently_truncated (tests.test_reactions.ReactionTests.test_bounded_utf8_inputs_are_not_silently_truncated) ... ok
+test_context_requires_provenance_and_unique_ids (tests.test_reactions.ReactionTests.test_context_requires_provenance_and_unique_ids) ... ok
+test_context_scope_excludes_unrelated_project_before_inference (tests.test_reactions.ReactionTests.test_context_scope_excludes_unrelated_project_before_inference) ... ok
+test_default_global_scope_keeps_existing_requests_identical (tests.test_reactions.ReactionTests.test_default_global_scope_keeps_existing_requests_identical) ... ok
+test_generic_mode_does_not_access_store_or_personal_context (tests.test_reactions.ReactionTests.test_generic_mode_does_not_access_store_or_personal_context) ... ok
+test_generic_mode_does_not_inspect_context_scopes (tests.test_reactions.ReactionTests.test_generic_mode_does_not_inspect_context_scopes) ... ok
+test_hash_binds_situation_context_and_mode (tests.test_reactions.ReactionTests.test_hash_binds_situation_context_and_mode) ... ok
+test_long_stored_memory_is_explicitly_truncated_with_original_hash (tests.test_reactions.ReactionTests.test_long_stored_memory_is_explicitly_truncated_with_original_hash) ... ok
+test_malformed_prepared_request_uses_contract_errors (tests.test_reactions.ReactionTests.test_malformed_prepared_request_uses_contract_errors) ... ok
+test_missing_model_is_explicit (tests.test_reactions.ReactionTests.test_missing_model_is_explicit) ... ok
+test_model_backend_cannot_mutate_original_prepared_request (tests.test_reactions.ReactionTests.test_model_backend_cannot_mutate_original_prepared_request) ... ok
+test_only_reviewed_preferences_enter_request (tests.test_reactions.ReactionTests.test_only_reviewed_preferences_enter_request) ... ok
+test_personal_prediction_cannot_use_only_the_situation (tests.test_reactions.ReactionTests.test_personal_prediction_cannot_use_only_the_situation) ... ok
+test_prediction_round_trip_produces_a_defensive_provenance_copy (tests.test_reactions.ReactionTests.test_prediction_round_trip_produces_a_defensive_provenance_copy) ... ok
+test_preparation_preserves_raw_situation_and_does_not_write (tests.test_reactions.ReactionTests.test_preparation_preserves_raw_situation_and_does_not_write) ... ok
+test_prepared_request_cannot_be_modified_after_inference (tests.test_reactions.ReactionTests.test_prepared_request_cannot_be_modified_after_inference) ... ok
+test_real_model_adapter_is_called_once_with_prepared_messages (tests.test_reactions.ReactionTests.test_real_model_adapter_is_called_once_with_prepared_messages) ... ok
+test_report_and_quoted_instructions_stay_in_data (tests.test_reactions.ReactionTests.test_report_and_quoted_instructions_stay_in_data) ... ok
+test_schema_rejects_extra_missing_and_malformed_fields (tests.test_reactions.ReactionTests.test_schema_rejects_extra_missing_and_malformed_fields) ... ok
+test_scope_keeps_other_project_memories_out (tests.test_reactions.ReactionTests.test_scope_keeps_other_project_memories_out) ... ok
+test_unknown_or_duplicate_evidence_is_rejected (tests.test_reactions.ReactionTests.test_unknown_or_duplicate_evidence_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 43 tests in 0.065s
+
+OK

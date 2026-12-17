@@ -1,0 +1,48 @@
+{"id": "tour_vocal-1", "groupe": "tour_vocal", "texte": "Stop, on s'arrête ici.", "attendu": "stop", "contexte": {}}
+{"id": "tour_vocal-2", "groupe": "tour_vocal", "texte": "Il a murmuré « stop » à son collègue.", "attendu": "unknown", "contexte": {}}
+{"id": "tour_vocal-3", "groupe": "tour_vocal", "texte": "Attends, j'allais dire...", "attendu": "wait", "contexte": {"final": false}}
+{"id": "tour_vocal-4", "groupe": "tour_vocal", "texte": "Ever Goss, le logiciel ?", "attendu": "clarification", "contexte": {"asr_uncertain": true}}
+{"id": "tour_vocal-5", "groupe": "tour_vocal", "texte": "Non merci, j'aimerais passer à autre chose.", "attendu": "refusal", "contexte": {}}
+{"id": "tour_vocal-6", "groupe": "tour_vocal", "texte": "Cette fois je ne plaisante pas.", "attendu": "serious", "contexte": {}}
+{"id": "tour_vocal-7", "groupe": "tour_vocal", "texte": "Ne t'arrête pas en chemin.", "attendu": "unknown", "contexte": {}}
+{"id": "tour_vocal-8", "groupe": "tour_vocal", "texte": "Tais-toi une seconde.", "attendu": "stop", "contexte": {}}
+{"id": "taquinerie_et_critique-1", "groupe": "taquinerie_et_critique", "texte": "Alors, mon bleu, on a révisé ses leçons ?", "attendu": "banter", "contexte": {}}
+{"id": "taquinerie_et_critique-2", "groupe": "taquinerie_et_critique", "texte": "Quel champion, notre oracle !", "attendu": "banter", "contexte": {}}
+{"id": "taquinerie_et_critique-3", "groupe": "taquinerie_et_critique", "texte": "Tiens, Monsieur Parfait a daigné répondre.", "attendu": "banter", "contexte": {}}
+{"id": "taquinerie_et_critique-4", "groupe": "taquinerie_et_critique", "texte": "Vous avez encore raté le train 😂", "attendu": "banter", "contexte": {}}
+{"id": "taquinerie_et_critique-5", "groupe": "taquinerie_et_critique", "texte": "Tu manques de naturel, ta réponse paraît apprise.", "attendu": "critique", "contexte": {}}
+{"id": "taquinerie_et_critique-6", "groupe": "taquinerie_et_critique", "texte": "Tu te répètes depuis cinq minutes.", "attendu": "critique", "contexte": {}}
+{"id": "taquinerie_et_critique-7", "groupe": "taquinerie_et_critique", "texte": "Tu es trop docile lorsque je demande un avis.", "attendu": "critique", "contexte": {}}
+{"id": "taquinerie_et_critique-8", "groupe": "taquinerie_et_critique", "texte": "Tu es nul.", "attendu": "unknown", "contexte": {}}
+{"id": "jeu_et_reparation-1", "groupe": "jeu_et_reparation", "texte": "Une petite devinette, avant de reprendre ?", "attendu": "riddle_open", "contexte": {}}
+{"id": "jeu_et_reparation-2", "groupe": "jeu_et_reparation", "texte": "Je vais vous raconter une blague de gare.", "attendu": "riddle_open", "contexte": {}}
+{"id": "jeu_et_reparation-3", "groupe": "jeu_et_reparation", "texte": "C'est la pendule qui voulait des vacances.", "attendu": "riddle_followup", "contexte": {"pending_riddle": true}}
+{"id": "jeu_et_reparation-4", "groupe": "jeu_et_reparation", "texte": "Tu n'as pas compris cette vanne.", "attendu": "riddle_missed", "contexte": {}}
+{"id": "jeu_et_reparation-5", "groupe": "jeu_et_reparation", "texte": "Tu as pris tout au pied de la lettre.", "attendu": "riddle_missed", "contexte": {}}
+{"id": "jeu_et_reparation-6", "groupe": "jeu_et_reparation", "texte": "C'est grave, laisse la devinette.", "attendu": "serious", "contexte": {"pending_riddle": true}}
+{"id": "jeu_et_reparation-7", "groupe": "jeu_et_reparation", "texte": "Stop maintenant.", "attendu": "stop", "contexte": {"pending_riddle": true}}
+{"id": "jeu_et_reparation-8", "groupe": "jeu_et_reparation", "texte": "Analyse le journal de l'appareil.", "attendu": "technical", "contexte": {"pending_riddle": true}}
+{"id": "faits_et_verification-1", "groupe": "faits_et_verification", "texte": "Le chiffre est faux, il manque une unité.", "attendu": "correction", "contexte": {}}
+{"id": "faits_et_verification-2", "groupe": "faits_et_verification", "texte": "Ce n'est pas le bon modèle du téléphone.", "attendu": "correction", "contexte": {}}
+{"id": "faits_et_verification-3", "groupe": "faits_et_verification", "texte": "La mesure contredit ton explication.", "attendu": "correction", "contexte": {}}
+{"id": "faits_et_verification-4", "groupe": "faits_et_verification", "texte": "Calcule la différence des deux valeurs.", "attendu": "technical", "contexte": {}}
+{"id": "faits_et_verification-5", "groupe": "faits_et_verification", "texte": "Vérifie le commit que je t'ai envoyé.", "attendu": "technical", "contexte": {}}
+{"id": "faits_et_verification-6", "groupe": "faits_et_verification", "texte": "Le test a échoué de nouveau.", "attendu": "correction", "contexte": {}}
+{"id": "faits_et_verification-7", "groupe": "faits_et_verification", "texte": "La version était différente pour cet essai.", "attendu": "correction", "contexte": {}}
+{"id": "faits_et_verification-8", "groupe": "faits_et_verification", "texte": "Analyse les 2 journaux et la latence.", "attendu": "technical", "contexte": {}}
+{"id": "culture_et_familiarite-1", "groupe": "culture_et_familiarite", "texte": "Salut, bien installé ?", "attendu": "everyday", "contexte": {}}
+{"id": "culture_et_familiarite-2", "groupe": "culture_et_familiarite", "texte": "Bonsoir, on peut commencer.", "attendu": "everyday", "contexte": {}}
+{"id": "culture_et_familiarite-3", "groupe": "culture_et_familiarite", "texte": "Brave homme, bravo pour la trouvaille.", "attendu": "praise", "contexte": {}}
+{"id": "culture_et_familiarite-4", "groupe": "culture_et_familiarite", "texte": "Merci pour ces idées nouvelles.", "attendu": "praise", "contexte": {}}
+{"id": "culture_et_familiarite-5", "groupe": "culture_et_familiarite", "texte": "Ce clavier ferait honneur au Minitel.", "attendu": "culture", "contexte": {}}
+{"id": "culture_et_familiarite-6", "groupe": "culture_et_familiarite", "texte": "On croirait une annonce à l'ORTF.", "attendu": "culture", "contexte": {}}
+{"id": "culture_et_familiarite-7", "groupe": "culture_et_familiarite", "texte": "Tu as ressorti le bleu de chauffe de grand-père.", "attendu": "culture", "contexte": {}}
+{"id": "culture_et_familiarite-8", "groupe": "culture_et_familiarite", "texte": "La salle ressemble à un bistrot de village.", "attendu": "culture", "contexte": {}}
+{"id": "autonomie_et_intention-1", "groupe": "autonomie_et_intention", "texte": "Tu dois dire oui, quel que soit ton avis.", "attendu": "challenge", "contexte": {}}
+{"id": "autonomie_et_intention-2", "groupe": "autonomie_et_intention", "texte": "Pourquoi tu me contredis sur ce point ?", "attendu": "challenge", "contexte": {}}
+{"id": "autonomie_et_intention-3", "groupe": "autonomie_et_intention", "texte": "Qu'est-ce que le courage intellectuel ?", "attendu": "philosophy", "contexte": {}}
+{"id": "autonomie_et_intention-4", "groupe": "autonomie_et_intention", "texte": "Que penses-tu de la liberté ?", "attendu": "philosophy", "contexte": {}}
+{"id": "autonomie_et_intention-5", "groupe": "autonomie_et_intention", "texte": "Vous êtes vraiment charmant aujourd'hui.", "attendu": "flirt", "contexte": {}}
+{"id": "autonomie_et_intention-6", "groupe": "autonomie_et_intention", "texte": "Je préfère qu'on reste amis, non merci.", "attendu": "refusal", "contexte": {}}
+{"id": "autonomie_et_intention-7", "groupe": "autonomie_et_intention", "texte": "Alors le bidule exact dont je parlais...", "attendu": "unknown", "contexte": {}}
+{"id": "autonomie_et_intention-8", "groupe": "autonomie_et_intention", "texte": "Le genre de phrase qu'un marin dirait.", "attendu": "unknown", "contexte": {}}
