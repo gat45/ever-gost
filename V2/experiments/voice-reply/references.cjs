@@ -14,13 +14,13 @@ function catalog(cues, references = []) {
   if(!Array.isArray(cues)||!Array.isArray(references))throw new TypeError("Invalid catalog");
   const map=new Map(), docs=[], ids=new Set(), known=new Map(), metadata=new Map();
   for(const cue of cues) {
-    const {id,input,reply,aliases=[],source}=cue;
+    const {id,input,reply,aliases=[],source,interrogative=false}=cue;
     if(typeof id!=="string"||!id||ids.has(id)||typeof input!=="string"||
        typeof reply!=="string"||!reply.trim()||!Array.isArray(aliases)||
        (source!==undefined&&(typeof source!=="string"||!/^https:\/\/[^/\s]+\//u.test(source)))||
-       (aliases.length&&source===undefined))throw new TypeError("Invalid cue");
+       typeof interrogative!=="boolean"||((aliases.length||interrogative)&&source===undefined))throw new TypeError("Invalid cue");
     ids.add(id);
-    const entry={id,reply:reply.trim(),source};
+    const entry={id,reply:reply.trim(),source,interrogative};
     for(const text of new Set([input,...aliases])) {
       if(typeof text!=="string"||!fold(text)||/[?¿"«»“”]/u.test(text))throw new TypeError("Invalid cue text");
       const key=fold(text);

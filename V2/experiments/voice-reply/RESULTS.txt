@@ -1,5 +1,6 @@
-Exécution des sources exactes dans V8, avec require local simulé.
-23 contrôles d'origine et 16 contrôles de références, soit 39/39. Pas de test oral ni de mesure de latence.
+V8, chargeur CommonJS simulé. Pas d'ASR, de TTS ou d'appel physique.
+Base fa2609ac9b64ca5167b26a5ace73d41cf8b800fe, avec répliques inventées : direct → normal → normal. Sans délai : direct → direct → normal. Interrogation exacte : normal.
+Nouveau mode jeu : direct → direct → direct. 57/57 contrôles, dont 18 de cette extension.
 PASS exact
 PASS no filler
 PASS partial
@@ -41,3 +42,22 @@ PASS titre public identifié sans réponse imposée
 PASS titre public en question normale
 PASS nom incomplet reste suggestion
 16/16
+PASS trois perches distinctes à la suite
+PASS ancien mode calme inchangé
+PASS ancien plafond même sans délai
+PASS perche interrogative approuvée
+PASS interrogation non approuvée
+PASS interrogation ne masque pas une collision
+PASS interrogation hors jeu
+PASS citation dans une vraie question
+PASS ASR contradictoire malgré le jeu
+PASS ASR concordante avec ponctuation différente
+PASS tour incomplet
+PASS événement rejoué
+PASS jeu explicite ne répète pas la même perche
+PASS pas de réplique inventée pour référence inconnue
+PASS vraie question après jeu
+PASS ancien sujet ignoré, aucun préambule
+PASS audio obsolète refusé, tour suivant intact
+PASS tour plus récent invalide l’audio en attente
+18/18

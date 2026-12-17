@@ -30,7 +30,7 @@ Exécuter depuis la racine :
 node V2/experiments/voice-reply/test.cjs
 ```
 
-[Journal des 39 contrôles du banc V8](RESULTS.txt). Le lancement avec Node, les modèles audio, l’ASR en conditions réelles et le TTS n’ont pas été testés lors de cette livraison.
+[Journal des 57 contrôles du banc V8](RESULTS.txt). Le lancement avec Node, les modèles audio, l’ASR en conditions réelles et le TTS n’ont pas été testés lors de cette livraison.
 
 ## Prochain test qui tranche
 
@@ -52,4 +52,16 @@ node V2/experiments/voice-reply/test.cjs
 ```sh
 node V2/experiments/voice-reply/test.cjs
 node V2/experiments/voice-reply/test-references.cjs
+```
+
+## Mode jeu explicite : enchaîner des perches
+
+Le mode `play` est une indication explicite de l’appelant et n’est jamais détecté par le texte lui-même. Il court-circuite les limites d’humour spontané pour les perches distinctes déjà approuvées. Le mode normal et le mode de plaisanterie ordinaire gardent leurs limites. Une question reste normale, sauf si elle se termine par un unique point d’interrogation et correspond exactement à une perche sourcée déclarée `interrogative` dans le mode jeu. Le catalogue public reste un index de références, pas une liste de réponses approuvées.
+
+`playback.cjs` invalide une réplique en attente quand la personne reprend la parole. L’instance peut ensuite traiter le tour suivant. Il appartient à l’intégration réelle d’annuler le son déjà en cours, indépendamment du jeton en attente. Aucun accès à l’audio ni à l’appel Dot.
+
+Banc : trois perches synthétiques consécutives, faux points d’interrogation, contexte précédent sans rapport, doute ASR, vraie question, seconde lecture et interruption. Voir [le journal](RESULTS.txt).
+
+```sh
+node V2/experiments/voice-reply/test-play.cjs
 ```
