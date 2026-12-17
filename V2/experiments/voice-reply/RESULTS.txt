@@ -1,0 +1,26 @@
+Exécution des deux sources ci-jointes dans V8, avec require local simulé.
+Pas de lancement Node ni ASR/TTS ou appel réel.
+PASS exact
+PASS no filler
+PASS partial
+PASS not end
+PASS final after partial
+PASS question
+PASS quoted cue
+PASS uncertain text
+PASS serious mode
+PASS unknown mode
+PASS duplicate
+PASS late old event
+PASS interruption closes gate
+PASS wrong seq
+PASS novel banter
+PASS one sentence
+PASS no repeat
+PASS cooldown
+PASS cap
+PASS no substring
+PASS normal turn stays normal
+PASS none after confirmation missing
+PASS new session independent
+23/23
